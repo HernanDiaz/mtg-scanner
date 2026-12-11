@@ -302,4 +302,15 @@
     <string name="auto_backup_photos_last">Última cópia: %1$s (%2$d fotos)</string>
     <string name="language_menu">Idioma…</string>
     <string name="language_system">Idioma do celular</string>
+
+    <!-- Informar de una carta mal reconocida, sugerencias y quejas (ver Feedback.kt) -->
+    <string name="report_short">Errada?</string>
+    <string name="report_wrong_card">Mal reconhecida? Avise-nos</string>
+    <string name="report_subject">Carta mal reconhecida: %1$s</string>
+    <string name="report_body">Qual é realmente a carta (nome, edição e idioma)? Qualquer outro detalhe ajuda:</string>
+    <string name="report_no_photo">(Não há foto da digitalização. Se puder, anexe uma foto da carta.)</string>
+    <string name="feedback_menu">Sugestões e reclamações</string>
+    <string name="feedback_subject">MTG Scanner: sugestão</string>
+    <string name="feedback_body">Conte-nos o que melhoraria ou o que não funciona:</string>
+    <string name="send_by_email">Enviar por e-mail</string>
 </resources>

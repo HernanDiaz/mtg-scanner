@@ -1,10 +1,14 @@
 package com.hernan.mtgscanner.data
 
+import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.PackageInfoCompat
 import com.hernan.mtgscanner.ui.PlatformFiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -47,6 +51,38 @@ class AndroidFiles(private val context: Context) : PlatformFiles {
         subject?.let { send.putExtra(Intent.EXTRA_SUBJECT, it) }
         start(Intent.createChooser(send, title))
     }
+
+    override fun email(to: String, subject: String, body: String, attachment: String?, title: String) {
+        fun Intent.message() = putExtra(Intent.EXTRA_EMAIL, arrayOf(to))
+            .putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, body)
+        val send = Intent(Intent.ACTION_SEND).setType(if (attachment == null) "text/plain" else "image/jpeg").message()
+        if (attachment == null) {
+            // Un mailto: solo lo abren las apps de correo. Sin ninguna, el menú de compartir.
+            try {
+                start(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$to")).message())
+            } catch (_: ActivityNotFoundException) {
+                start(Intent.createChooser(send, title))
+            }
+            return
+        }
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", File(attachment))
+        send.putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = ClipData.newRawUri("", uri)
+        // Con foto no vale mailto (no lleva adjuntos) y desde targetSdk 36 tampoco el truco del
+        // selector: si hay una sola app de correo se abre directamente; si no, el menú de compartir.
+        val pm = context.packageManager
+        val mailApps = pm.queryIntentActivities(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")), 0)
+            .map { it.activityInfo.packageName }.distinct()
+        val mailApp = mailApps.singleOrNull()?.takeIf { Intent(send).setPackage(it).resolveActivity(pm) != null }
+        start(if (mailApp != null) send.setPackage(mailApp) else Intent.createChooser(send, title))
+    }
+
+    override val appInfo: String
+        get() {
+            val pkg = context.packageManager.getPackageInfo(context.packageName, 0)
+            return "MTG Scanner ${pkg.versionName} (${PackageInfoCompat.getLongVersionCode(pkg)}) · " +
+                "Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL}"
+        }
 
     override fun exportPath(name: String): String = exportFile(name).path
 

@@ -297,4 +297,15 @@
     <string name="auto_backup_photos_last">前回のコピー: %1$s (%2$d枚)</string>
     <string name="language_menu">言語…</string>
     <string name="language_system">端末の言語</string>
+
+    <!-- Informar de una carta mal reconocida, sugerencias y quejas (ver Feedback.kt) -->
+    <string name="report_short">違う?</string>
+    <string name="report_wrong_card">認識が間違っている?報告する</string>
+    <string name="report_subject">誤認識されたカード: %1$s</string>
+    <string name="report_body">本当はどのカードですか(名前、エディション、言語)?その他の情報も役立ちます:</string>
+    <string name="report_no_photo">(スキャン時の写真がありません。可能ならカードの写真を添付してください。)</string>
+    <string name="feedback_menu">ご意見・ご不満</string>
+    <string name="feedback_subject">MTG Scanner: ご意見</string>
+    <string name="feedback_body">改善してほしい点やうまく動かない点を教えてください:</string>
+    <string name="send_by_email">メールで送信</string>
 </resources>

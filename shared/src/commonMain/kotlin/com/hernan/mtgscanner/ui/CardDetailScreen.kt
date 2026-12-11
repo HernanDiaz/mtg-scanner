@@ -93,6 +93,8 @@ fun CardDetailDialog(
     onAddWish: (() -> Unit)? = null,
     /** Porcentaje del precio por el estado de la copia; null si no se valora según el estado. */
     conditionFactor: Int? = null,
+    /** Informar de que la carta está mal reconocida (ver reportWrongCard); null = sin botón. */
+    onReportWrong: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     var sheet by remember(printing.id, group) { mutableStateOf<CardSheet?>(null) }
@@ -146,6 +148,7 @@ fun CardDetailDialog(
                         TextButton(onClick = onChangeEdition) { Text(stringResource(Res.string.change_edition)) }
                         TextButton(onClick = onMove) { Text(stringResource(Res.string.move_to_deck)) }
                         TextButton(onClick = onRemoveOne) { Text(stringResource(Res.string.remove_one)) }
+                        onReportWrong?.let { TextButton(onClick = it) { Text(stringResource(Res.string.report_wrong_card)) } }
                     }
                     // Fotos de las copias, tal como se escanearon (ver CardPhotos).
                     val photos = sheet?.photos.orEmpty()

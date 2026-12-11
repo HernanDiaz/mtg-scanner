@@ -297,4 +297,15 @@
     <string name="auto_backup_photos_last">上次副本：%1$s（%2$d 张照片）</string>
     <string name="language_menu">语言…</string>
     <string name="language_system">手机语言</string>
+
+    <!-- Informar de una carta mal reconocida, sugerencias y quejas (ver Feedback.kt) -->
+    <string name="report_short">识别错误?</string>
+    <string name="report_wrong_card">识别错误?告诉我们</string>
+    <string name="report_subject">识别错误的卡牌:%1$s</string>
+    <string name="report_body">这张卡实际是哪张(名称、版本和语言)?其他任何信息都有帮助:</string>
+    <string name="report_no_photo">(没有扫描时的照片。如果可以,请附上卡牌的照片。)</string>
+    <string name="feedback_menu">建议与投诉</string>
+    <string name="feedback_subject">MTG Scanner:建议</string>
+    <string name="feedback_body">告诉我们你希望改进的地方或无法正常使用的地方:</string>
+    <string name="send_by_email">通过邮件发送</string>
 </resources>

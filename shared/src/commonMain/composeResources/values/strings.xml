@@ -304,4 +304,15 @@
     <string name="auto_backup_photos_last">Last copy: %1$s (%2$d photos)</string>
     <string name="language_menu">Language…</string>
     <string name="language_system">Phone language</string>
+
+    <!-- Informar de una carta mal reconocida, sugerencias y quejas (ver Feedback.kt) -->
+    <string name="report_short">Wrong card?</string>
+    <string name="report_wrong_card">Wrongly recognised? Report it</string>
+    <string name="report_subject">Wrongly recognised card: %1$s</string>
+    <string name="report_body">Which card is it really (name, edition and language)? Anything else that helps:</string>
+    <string name="report_no_photo">(There is no photo of the scan. If you can, attach a photo of the card.)</string>
+    <string name="feedback_menu">Suggestions and complaints</string>
+    <string name="feedback_subject">MTG Scanner: suggestion</string>
+    <string name="feedback_body">Tell us what you would improve or what does not work:</string>
+    <string name="send_by_email">Send by email</string>
 </resources>

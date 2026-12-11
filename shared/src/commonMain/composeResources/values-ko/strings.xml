@@ -297,4 +297,15 @@
     <string name="auto_backup_photos_last">마지막 사본: %1$s (사진 %2$d장)</string>
     <string name="language_menu">언어…</string>
     <string name="language_system">휴대폰 언어</string>
+
+    <!-- Informar de una carta mal reconocida, sugerencias y quejas (ver Feedback.kt) -->
+    <string name="report_short">잘못됨?</string>
+    <string name="report_wrong_card">잘못 인식되었나요? 신고하기</string>
+    <string name="report_subject">잘못 인식된 카드: %1$s</string>
+    <string name="report_body">실제로 어떤 카드인가요(이름, 판본, 언어)? 다른 정보도 도움이 됩니다:</string>
+    <string name="report_no_photo">(스캔 사진이 없습니다. 가능하면 카드 사진을 첨부해 주세요.)</string>
+    <string name="feedback_menu">제안 및 불만</string>
+    <string name="feedback_subject">MTG Scanner: 제안</string>
+    <string name="feedback_body">개선했으면 하는 점이나 작동하지 않는 점을 알려 주세요:</string>
+    <string name="send_by_email">이메일로 보내기</string>
 </resources>

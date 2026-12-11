@@ -172,7 +172,9 @@ class ScannerViewModel(private val app: AppServices) : ViewModel() {
         }
 
         val accepted = session.onFrame(result, clock.elapsedNow().inWholeMilliseconds) ?: return@withLock
-        val photo = if (testing || keepPhoto) recentFrames.remove(accepted.name) else null
+        // Siempre hay foto de la carta aceptada, aunque no se guarde: va en "informar de un
+        // error" (convertir un fotograma, una vez por carta, cuesta ~20 ms).
+        val photo = (if (testing || keepPhoto) recentFrames.remove(accepted.name) else null) ?: frame()
         val printing = accepted.printing
         val foil = (_ui.value.foil && printing.hasFoil) || !printing.hasNonfoil
         val needsReview = !accepted.exact
@@ -180,8 +182,10 @@ class ScannerViewModel(private val app: AppServices) : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) {
             val id = store.add(printing, foil, settings.defaultCondition.value, needsReview, accepted.lang,
                 accepted.photoArt?.toPacked(), deckId = _ui.value.scanDeck?.id)
-            if (keepPhoto) photo?.let { runCatching { app.cardPhotos?.save(id, it) } }
-            if (testing) photo?.let { savePhoto(it, id, accepted) }
+            if (keepPhoto) runCatching { app.cardPhotos?.save(id, photo) }
+            if (testing) savePhoto(photo, id, accepted)
+            // Mismo tamaño y calidad que las fotos de las cartas (ver CardPhotos).
+            lastPhoto = runCatching { id to photo.jpeg(1280, 85) }.getOrNull()
             val wished = store.fulfillWish(printing.name)
             _ui.update { it.copy(lastAdded = AddedCard(id, printing, foil, needsReview, accepted.lang, wished)) }
         }
@@ -195,6 +199,16 @@ class ScannerViewModel(private val app: AppServices) : ViewModel() {
             store.delete(last.entryId)
             if (last.wished) store.unfulfillWish(last.printing)
         }
+    }
+
+    /** Foto (JPEG) de la última carta añadida y su entrada, para informar de un error. */
+    @Volatile private var lastPhoto: Pair<Long, ByteArray>? = null
+
+    /** Informar de que la última carta escaneada no es la que se ha reconocido (con su foto). */
+    fun reportLast() {
+        val last = _ui.value.lastAdded ?: return
+        val photo = lastPhoto?.takeIf { it.first == last.entryId }?.second
+        viewModelScope.launch { reportWrongCard(app.files, last.printing, last.lang, last.needsReview, photo) }
     }
 
     fun toggleFoil() = _ui.update { it.copy(foil = !it.foil) }

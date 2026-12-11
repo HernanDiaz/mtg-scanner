@@ -375,6 +375,19 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
             CardSheet(store.storedPrices(id), store.copiesOf(name), group?.let { g -> app.cardPhotos?.of(store.entryIds(g)) }.orEmpty())
         }
 
+    /** Informar de que la carta de [g] está mal reconocida, con la foto de su copia más reciente si la hay. */
+    fun reportWrong(g: CollectionGroup) {
+        viewModelScope.launch {
+            val printing = printingOf(g.cardId) ?: return@launch
+            val photo = newestPhoto(withContext(Dispatchers.IO) { app.cardPhotos?.of(store.entryIds(g)).orEmpty() })
+            reportWrongCard(app.files, printing, g.lang, g.needsReview, photo)
+        }
+    }
+
+    fun sendFeedback() {
+        viewModelScope.launch { emailFeedback(app.files) }
+    }
+
     fun addWish(p: CardPrinting) {
         viewModelScope.launch(Dispatchers.IO) {
             store.addWish(p, (store.wishlist(Currency.EUR).firstOrNull { it.name == p.name }?.quantity ?: 0) + 1)

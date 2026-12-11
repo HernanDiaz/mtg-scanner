@@ -84,7 +84,7 @@ fun ScannerScreen(vm: ScannerViewModel = LocalServices.current.let { s -> viewMo
 
         // Abajo: última carta añadida, deshacer y opciones.
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp)) {
-            ui.lastAdded?.let { added -> LastAddedCard(added, currency, onUndo = vm::undo, onOpen = { detail = added.printing }) }
+            ui.lastAdded?.let { added -> LastAddedCard(added, currency, onUndo = vm::undo, onReport = vm::reportLast, onOpen = { detail = added.printing }) }
             Spacer(Modifier.size(8.dp))
             // Modo de prueba: cuántas fotos van y guardar la de una carta que no reconoce.
             if (testing) {
@@ -166,7 +166,10 @@ private fun ScanDeckDialog(
 }
 
 @Composable
-private fun LastAddedCard(added: AddedCard, currency: com.hernan.mtgscanner.data.Currency, onUndo: () -> Unit, onOpen: () -> Unit) {
+private fun LastAddedCard(
+    added: AddedCard, currency: com.hernan.mtgscanner.data.Currency,
+    onUndo: () -> Unit, onReport: () -> Unit, onOpen: () -> Unit,
+) {
     val p = added.printing
     Surface(
         onClick = onOpen,
@@ -189,7 +192,11 @@ private fun LastAddedCard(added: AddedCard, currency: com.hernan.mtgscanner.data
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(formatPrice(p.prices.of(currency, added.foil), currency), fontWeight = FontWeight.Bold)
-                TextButton(onClick = onUndo) { Text(stringResource(Res.string.undo)) }
+                Row {
+                    // Carta equivocada: correo con la foto del escaneo (ver reportWrongCard).
+                    TextButton(onClick = onReport) { Text(stringResource(Res.string.report_short)) }
+                    TextButton(onClick = onUndo) { Text(stringResource(Res.string.undo)) }
+                }
             }
         }
     }

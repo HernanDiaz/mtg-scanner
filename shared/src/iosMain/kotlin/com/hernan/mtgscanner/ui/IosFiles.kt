@@ -6,14 +6,24 @@ import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
+import io.ktor.http.encodeURLParameter
+import platform.Foundation.NSBundle
 import platform.Foundation.NSData
+import platform.Foundation.NSError
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.Foundation.create
+import platform.Foundation.dataWithContentsOfFile
 import platform.Foundation.dataWithContentsOfURL
 import platform.Foundation.writeToURL
+import platform.MessageUI.MFMailComposeResult
+import platform.MessageUI.MFMailComposeViewController
+import platform.MessageUI.MFMailComposeViewControllerDelegateProtocol
 import platform.UIKit.UIActivityViewController
+import platform.UIKit.UIApplication
+import platform.UIKit.UIDevice
+import platform.darwin.NSObject
 import platform.UIKit.popoverPresentationController
 
 /**
@@ -55,6 +65,36 @@ class IosFiles : PlatformFiles {
 
     override fun shareText(text: String, subject: String, title: String) = present(listOf(text))
 
+    override fun email(to: String, subject: String, body: String, attachment: String?, title: String) {
+        val top = topViewController() ?: return
+        if (MFMailComposeViewController.canSendMail()) {
+            val mail = MFMailComposeViewController()
+            mail.mailComposeDelegate = mailDelegate
+            mail.setToRecipients(listOf(to))
+            mail.setSubject(subject)
+            mail.setMessageBody(body, isHTML = false)
+            attachment?.let { path ->
+                NSData.dataWithContentsOfFile(path)?.let { mail.addAttachmentData(it, "image/jpeg", path.substringAfterLast('/')) }
+            }
+            top.presentViewController(mail, animated = true, completion = null)
+        } else if (attachment == null) {
+            // Sin cuenta en Mail: la app de correo que tenga el iPhone por defecto (Gmail, Outlook...).
+            val query = "subject=${subject.encodeURLParameter()}&body=${body.encodeURLParameter()}"
+            NSURL.URLWithString("mailto:$to?$query")?.let { UIApplication.sharedApplication.openURL(it, emptyMap<Any?, Any>(), null) }
+        } else {
+            // Con foto, mailto no sirve: el menú de compartir, con la dirección en el texto.
+            present(listOf("$to\n$subject\n\n$body", NSURL.fileURLWithPath(attachment)))
+        }
+    }
+
+    override val appInfo: String
+        get() {
+            val info = NSBundle.mainBundle.infoDictionary
+            val device = UIDevice.currentDevice
+            return "MTG Scanner ${info?.get("CFBundleShortVersionString")} (${info?.get("CFBundleVersion")}) · " +
+                "${device.systemName} ${device.systemVersion} · ${device.model}"
+        }
+
     private fun present(items: List<Any>) {
         val top = topViewController() ?: return
         val sheet = UIActivityViewController(activityItems = items, applicationActivities = null)
@@ -76,3 +116,10 @@ inline fun <T> withAccess(url: NSURL, block: () -> T): T {
 
 fun ByteArray.toNSData(): NSData =
     if (isEmpty()) NSData() else usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
+
+/** Cierra el correo al enviarlo o cancelarlo (UIKit no retiene el delegado: vive aquí). */
+private val mailDelegate = object : NSObject(), MFMailComposeViewControllerDelegateProtocol {
+    override fun mailComposeController(controller: MFMailComposeViewController, didFinishWithResult: MFMailComposeResult, error: NSError?) {
+        controller.dismissViewControllerAnimated(true, completion = null)
+    }
+}

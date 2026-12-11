@@ -53,6 +53,14 @@ interface PlatformFiles {
     fun sharePath(path: String, mime: String, subject: String?, title: String)
     /** Lo mismo con un texto (listas de cartas). */
     fun shareText(text: String, subject: String, title: String)
+    /**
+     * Abre la app de correo con un mensaje a [to], con [attachment] (una foto de [exportPath])
+     * si hay. No envía nada: el usuario lo revisa y lo envía. [title]: el del menú de
+     * compartir si no hay app de correo.
+     */
+    fun email(to: String, subject: String, body: String, attachment: String?, title: String)
+    /** Versión de la app, del sistema y modelo del móvil, para los informes. */
+    val appInfo: String
 }
 
 /** Escribe [bytes] en un fichero [name] y lo comparte. */

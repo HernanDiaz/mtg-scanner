@@ -312,4 +312,15 @@
     <string name="auto_backup_photos_last">Последняя копия: %1$s (%2$d фото)</string>
     <string name="language_menu">Язык…</string>
     <string name="language_system">Язык телефона</string>
+
+    <!-- Informar de una carta mal reconocida, sugerencias y quejas (ver Feedback.kt) -->
+    <string name="report_short">Ошибка?</string>
+    <string name="report_wrong_card">Распознана неверно? Сообщите</string>
+    <string name="report_subject">Неверно распознанная карта: %1$s</string>
+    <string name="report_body">Какая это карта на самом деле (название, выпуск и язык)? Любые подробности помогут:</string>
+    <string name="report_no_photo">(Фото сканирования нет. Если можете, приложите фото карты.)</string>
+    <string name="feedback_menu">Предложения и жалобы</string>
+    <string name="feedback_subject">MTG Scanner: предложение</string>
+    <string name="feedback_body">Расскажите, что бы вы улучшили или что не работает:</string>
+    <string name="send_by_email">Отправить по почте</string>
 </resources>

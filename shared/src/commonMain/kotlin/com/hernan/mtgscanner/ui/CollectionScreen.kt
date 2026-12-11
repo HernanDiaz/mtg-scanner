@@ -238,6 +238,10 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
                                 text = { Text(stringResource(Res.string.language_menu)) },
                                 onClick = { fileMenu = false; showLanguage = true },
                             )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(Res.string.feedback_menu)) },
+                                onClick = { fileMenu = false; vm.sendFeedback() },
+                            )
                         }
                     }
                 }
@@ -418,6 +422,7 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
                 },
                 onAddWish = { vm.addWish(p) },
                 conditionFactor = conditionFactors[g.condition]?.takeIf { conditionPricing },
+                onReportWrong = { vm.reportWrong(g) },
                 onDismiss = { viewing = null },
             )
         }
