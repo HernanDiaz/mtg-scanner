@@ -2,6 +2,9 @@ package com.hernan.mtgscanner.ui
 
 import org.jetbrains.compose.resources.StringResource
 import com.hernan.mtgscanner.data.CollectionGroup
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -67,8 +70,11 @@ import com.hernan.mtgscanner.data.CollectionStore
 import com.hernan.mtgscanner.data.Currency
 
 /** Lo que la ficha lee de la colección: precios guardados, copias de la carta y fotos de las copias. */
-/** [photos]: rutas de las fotos de las copias (ver CardPhotoFiles). */
-class CardSheet(val prices: CollectionStore.StoredPrices?, val copiesOfCard: Int, val photos: List<String> = emptyList())
+/** [photos]: las fotos de las copias (ver CardPhotos), de la más reciente a la más antigua. */
+class CardSheet(val prices: CollectionStore.StoredPrices?, val copiesOfCard: Int, val photos: List<CopyPhoto> = emptyList())
+
+/** La foto de una copia ([entryId]) y el grupo en que está, para saber de qué estado es. */
+data class CopyPhoto(val path: String, val entryId: Long, val group: CollectionGroup)
 
 /**
  * Ficha de una carta: imagen grande, precios, texto, legalidad y enlaces. Si se abre
@@ -84,7 +90,8 @@ fun CardDetailDialog(
     loadSheet: suspend () -> CardSheet,
     loadDetails: suspend () -> CardDetails?,
     /** Editar las copias de un grupo. */
-    onEditGroup: (CollectionGroup) -> Unit = {},
+    /** Editar las copias de un grupo; con la copia de la foto tocada ya elegida, si se tocó una. */
+    onEditGroup: (CollectionGroup, photoEntryId: Long?) -> Unit = { _, _ -> },
     /** Añadir una copia más a la lista de deseos; null = sin botón. */
     onAddWish: (() -> Unit)? = null,
     /** Informar de que la carta está mal reconocida (ver reportWrongCard); null = sin botón. */
@@ -133,12 +140,13 @@ fun CardDetailDialog(
                     Column(Modifier.padding(top = 6.dp)) {
                         groups.forEach { g ->
                             HorizontalDivider()
-                            CopiesRow(g, deckName(g.deckId), currency, onClick = { onEditGroup(g) })
+                            CopiesRow(g, deckName(g.deckId), currency, onClick = { onEditGroup(g, null) })
                         }
                         HorizontalDivider()
                     }
                     onReportWrong?.let { TextButton(onClick = it) { Text(stringResource(Res.string.report_wrong_card)) } }
-                    // Fotos de las copias, tal como se escanearon (ver CardPhotos).
+                    // Fotos de las copias, tal como se escanearon (ver CardPhotos), con el grupo
+                    // de cada una; tocar una edita esa copia.
                     val photos = sheet?.photos.orEmpty()
                     if (photos.isNotEmpty()) {
                         Text(
@@ -146,12 +154,18 @@ fun CardDetailDialog(
                             style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
                         )
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            photos.forEach { f ->
-                                AsyncImage(
-                                    model = f.toPath(), contentDescription = stringResource(Res.string.your_photo),
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.height(320.dp).clip(RoundedCornerShape(8.dp)),
-                                )
+                            photos.forEach { ph ->
+                                // Solo las fotos de grupos que siguen en la ficha (al editar cambian).
+                                val g = groups.firstOrNull { it == ph.group } ?: return@forEach
+                                Column(Modifier.width(IntrinsicSize.Min).clickable { onEditGroup(g, ph.entryId) }) {
+                                    AsyncImage(
+                                        model = ph.path.toPath(), contentDescription = stringResource(Res.string.your_photo),
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier.height(320.dp).clip(RoundedCornerShape(8.dp)),
+                                    )
+                                    Text(copyLabel(g, deckName(g.deckId)), style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                                }
                             }
                         }
                     }
@@ -225,8 +239,7 @@ private fun CopiesRow(g: CollectionGroup, deckName: String?, currency: Currency,
     ) {
         Text("${g.quantity}", Modifier.widthIn(min = 40.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Column(Modifier.weight(1f)) {
-            Text(listOfNotNull(g.condition, languageName(g.lang), stringResource(Res.string.foil).takeIf { g.foil }).joinToString(" · "),
-                style = MaterialTheme.typography.bodyLarge)
+            Text(copyLabel(g), style = MaterialTheme.typography.bodyLarge)
             deckName?.let {
                 Text(stringResource(Res.string.deck_named, it), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary)
@@ -243,6 +256,11 @@ private fun CopiesRow(g: CollectionGroup, deckName: String?, currency: Currency,
             tint = MaterialTheme.colorScheme.primary)
     }
 }
+
+/** "NM · Inglés · Foil", y el mazo si se da. */
+@Composable
+fun copyLabel(g: CollectionGroup, deckName: String? = null): String =
+    listOfNotNull(g.condition, languageName(g.lang), stringResource(Res.string.foil).takeIf { g.foil }, deckName).joinToString(" · ")
 
 @Composable
 private fun Section(title: String) {

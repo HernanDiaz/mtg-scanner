@@ -320,4 +320,6 @@
     <string name="change_condition">Changer l’état</string>
     <string name="remove_n">Retirer %1$s</string>
     <string name="apply">Appliquer</string>
+    <string name="pick_by_photo">Touchez les photos pour choisir les exemplaires</string>
+    <string name="pick_by_number">Choisir par nombre</string>
 </resources>

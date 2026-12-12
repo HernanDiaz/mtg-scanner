@@ -315,4 +315,6 @@
     <string name="change_condition">更改品相</string>
     <string name="remove_n">移除%1$s</string>
     <string name="apply">应用</string>
+    <string name="pick_by_photo">点按照片选择要更改的卡牌</string>
+    <string name="pick_by_number">按数量选择</string>
 </resources>

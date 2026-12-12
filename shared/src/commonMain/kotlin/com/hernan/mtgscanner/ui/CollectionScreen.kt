@@ -7,6 +7,11 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.layout.ContentScale
+import okio.Path.Companion.toPath
+import coil3.compose.AsyncImage
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -122,8 +127,10 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
     /** Grupo de la ficha que se está editando, y si su edición existe en normal y en foil. */
     var editingCopies by remember { mutableStateOf<CollectionGroup?>(null) }
     var editingBothFinishes by remember { mutableStateOf(true) }
+    /** Copia ya elegida al abrir la edición (se tocó su foto en la ficha). */
+    var editingPhotoEntry by remember { mutableStateOf<Long?>(null) }
     /** Cambiar la edición de unas copias de un grupo (desde la edición de copias). */
-    var copiesEdition by remember { mutableStateOf<Pair<CollectionGroup, Int>?>(null) }
+    var copiesEdition by remember { mutableStateOf<CopiesPick?>(null) }
     /** Diálogo de nombre de mazo: crear (id null) o renombrar. */
     var deckDialog by remember { mutableStateOf<Pair<Long?, String>?>(null) }
     var deletingDeck by remember { mutableStateOf<CollectionStore.Deck?>(null) }
@@ -444,7 +451,7 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
                 currency = ui.currency,
                 loadSheet = { vm.cardSheet(p.id, p.name, row.groups) },
                 loadDetails = { vm.cardDetails(p.id) },
-                onEditGroup = { editingCopies = it; editingBothFinishes = p.hasFoil && p.hasNonfoil },
+                onEditGroup = { g, entry -> editingCopies = g; editingPhotoEntry = entry; editingBothFinishes = p.hasFoil && p.hasNonfoil },
                 onAddWish = { vm.addWish(p) },
                 onReportWrong = { vm.reportWrong(row.groups.maxBy { it.lastEntryId }) },
                 onDismiss = { viewing = null },
@@ -454,13 +461,15 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
     editingCopies?.let { g ->
         CopiesDialog(
             group = g, decks = ui.decks, foilChoice = editingBothFinishes,
-            onApply = { count, change -> vm.editCopies(g, count, change); editingCopies = null },
-            onEdition = { count -> editingCopies = null; copiesEdition = g to count },
-            onRemove = { count -> vm.deleteCopies(g, count); editingCopies = null },
+            loadPhotos = { vm.groupPhotos(g) }, initialChosen = editingPhotoEntry,
+            onApply = { pick, change -> vm.editCopies(g, pick.count, change, pick.chosen); editingCopies = null },
+            onEdition = { pick -> editingCopies = null; copiesEdition = pick },
+            onRemove = { pick -> vm.deleteCopies(g, pick.count, pick.chosen); editingCopies = null },
             onDismiss = { editingCopies = null },
         )
     }
-    copiesEdition?.let { (group, count) ->
+    copiesEdition?.let { pick ->
+        val (group, count, chosen) = pick
         var lang by remember(group) { mutableStateOf(group.lang) }
         PrintingPicker(
             title = group.name,
@@ -472,9 +481,9 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
             lang = lang,
             onLangChange = { lang = it },
             onConfirm = if (group.needsReview || lang != group.lang) {
-                { vm.editCopies(group, count, CollectionStore.CopyChange(lang = lang, confirm = true)); copiesEdition = null }
+                { vm.editCopies(group, count, CollectionStore.CopyChange(lang = lang, confirm = true), chosen); copiesEdition = null }
             } else null,
-            onPick = { p -> vm.reassignCopies(group, count, p, lang); copiesEdition = null },
+            onPick = { p -> vm.reassignCopies(group, count, p, lang, chosen); copiesEdition = null },
             onDismiss = { copiesEdition = null },
         )
     }
@@ -832,9 +841,13 @@ private fun CardRowItem(
     }
 }
 
+/** Qué copias de un grupo se cambian: las [count] más recientes, o las de [chosen] (por su foto). */
+private data class CopiesPick(val group: CollectionGroup, val count: Int, val chosen: Set<Long> = emptySet())
+
 /**
- * Editar las copias de un grupo de la ficha: cuántas (todas por defecto) y qué se les
- * cambia (estado, idioma, foil, mazo). Las cambiadas pasan a su propio grupo.
+ * Editar las copias de un grupo de la ficha: cuántas (todas por defecto) o cuáles (tocando
+ * sus fotos), y qué se les cambia (estado, idioma, foil, mazo). Las cambiadas pasan a su
+ * propio grupo.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -843,14 +856,23 @@ private fun CopiesDialog(
     decks: List<CollectionStore.Deck>,
     /** La edición existe en normal y en foil (si no, el acabado no se elige: va con la edición). */
     foilChoice: Boolean,
-    onApply: (count: Int, CollectionStore.CopyChange) -> Unit,
-    onEdition: (count: Int) -> Unit,
-    onRemove: (count: Int) -> Unit,
+    loadPhotos: suspend () -> List<CopyPhoto>,
+    /** Copia elegida de entrada (se tocó su foto en la ficha). */
+    initialChosen: Long?,
+    onApply: (CopiesPick, CollectionStore.CopyChange) -> Unit,
+    onEdition: (CopiesPick) -> Unit,
+    onRemove: (CopiesPick) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var count by remember { mutableStateOf(group.quantity) }
+    var photos by remember { mutableStateOf<List<CopyPhoto>>(emptyList()) }
+    LaunchedEffect(group) { photos = loadPhotos() }
+    var chosen by remember { mutableStateOf(setOfNotNull(initialChosen)) }
+    var countValue by remember { mutableStateOf(group.quantity) }
     var countText by remember { mutableStateOf(group.quantity.toString()) }
-    fun setCount(n: Int) { count = n.coerceIn(1, group.quantity); countText = count.toString() }
+    fun setCount(n: Int) { countValue = n.coerceIn(1, group.quantity); countText = countValue.toString() }
+    // Con fotos elegidas, son esas copias; si no, las [countValue] más recientes.
+    val count = if (chosen.isEmpty()) countValue else chosen.size
+    val pick = CopiesPick(group, count, chosen)
     var condition by remember { mutableStateOf(group.condition) }
     var lang by remember { mutableStateOf(group.lang) }
     var foil by remember { mutableStateOf(group.foil) }
@@ -869,7 +891,7 @@ private fun CopiesDialog(
             onDismissRequest = { confirmRemove = false },
             title = { Text(stringResource(Res.string.delete_question, cardsLabel(count))) },
             confirmButton = {
-                TextButton(onClick = { onRemove(count) }) { Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error) }
+                TextButton(onClick = { onRemove(pick) }) { Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text(stringResource(Res.string.cancel)) } },
         )
@@ -880,8 +902,32 @@ private fun CopiesDialog(
         title = { Text(group.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                // Cuántas: con − y +, o escribiendo el número.
-                if (group.quantity > 1) {
+                // Cuáles: tocando sus fotos (si hay más de una copia y alguna tiene foto).
+                if (group.quantity > 1 && photos.isNotEmpty()) {
+                    Text(stringResource(Res.string.pick_by_photo), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        photos.forEach { ph ->
+                            val on = ph.entryId in chosen
+                            Box(Modifier.clip(RoundedCornerShape(6.dp))
+                                .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(6.dp))
+                                .clickable { chosen = if (on) chosen - ph.entryId else chosen + ph.entryId }) {
+                                AsyncImage(model = ph.path.toPath(), contentDescription = stringResource(Res.string.your_photo),
+                                    contentScale = ContentScale.Fit, modifier = Modifier.height(120.dp))
+                                if (on) Icon(Icons.Default.Check, null, Modifier.align(Alignment.TopEnd).padding(4.dp).size(22.dp)
+                                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(11.dp)),
+                                    tint = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                    }
+                }
+                if (chosen.isNotEmpty()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(Res.string.n_of_m, count, group.quantity), Modifier.weight(1f))
+                        TextButton(onClick = { chosen = emptySet() }) { Text(stringResource(Res.string.pick_by_number)) }
+                    }
+                } else if (group.quantity > 1) {
+                    // Cuántas: con − y +, o escribiendo el número.
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(Res.string.copies), Modifier.weight(1f))
                         TextButton(onClick = { setCount(count - 1) }, enabled = count > 1) { Text("−", style = MaterialTheme.typography.titleLarge) }
@@ -889,7 +935,7 @@ private fun CopiesDialog(
                             value = countText,
                             onValueChange = { t ->
                                 countText = t.filter(Char::isDigit).take(5)
-                                countText.toIntOrNull()?.let { count = it.coerceIn(1, group.quantity) }
+                                countText.toIntOrNull()?.let { countValue = it.coerceIn(1, group.quantity) }
                             },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -927,14 +973,14 @@ private fun CopiesDialog(
                     }
                 }
                 FlowRow(Modifier.padding(top = 8.dp)) {
-                    TextButton(onClick = { onEdition(count) }) { Text(stringResource(Res.string.change_edition)) }
+                    TextButton(onClick = { onEdition(pick) }) { Text(stringResource(Res.string.change_edition)) }
                     TextButton(onClick = { confirmRemove = true }) {
                         Text(stringResource(Res.string.remove_n, cardsLabel(count)), color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onApply(count, change) }, enabled = changed) { Text(stringResource(Res.string.apply)) } },
+        confirmButton = { TextButton(onClick = { onApply(pick, change) }, enabled = changed) { Text(stringResource(Res.string.apply)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     )
 }

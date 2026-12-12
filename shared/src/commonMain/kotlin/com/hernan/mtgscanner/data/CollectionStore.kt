@@ -404,10 +404,11 @@ class CollectionStore(private val db: Db) : AutoCloseable {
     )
 
     /**
-     * Cambia [count] copias de un grupo (las últimas escaneadas). Pasan a formar su propio
-     * grupo, o se juntan con el que ya tenga esos datos; el resto se queda como estaba.
+     * Cambia [count] copias de un grupo (las últimas escaneadas), o las de [chosen] si se
+     * eligieron (por su foto). Pasan a formar su propio grupo, o se juntan con el que ya tenga
+     * esos datos; el resto se queda como estaba.
      */
-    fun editCopies(group: CollectionGroup, count: Int, change: CopyChange) {
+    fun editCopies(group: CollectionGroup, count: Int, change: CopyChange, chosen: Collection<Long> = emptyList()) {
         val values = ContentValues().apply {
             change.condition?.let { put("condition", it) }
             change.lang?.let { put("lang", it) }
@@ -415,15 +416,15 @@ class CollectionStore(private val db: Db) : AutoCloseable {
             if (change.moveDeck) { if (change.deckId == null) putNull("deck_id") else put("deck_id", change.deckId) }
             if (change.confirm) put("needs_review", 0)
         }
-        updateCopies(group, count, values)
+        updateCopies(group, count, values, chosen)
     }
 
     /** Cambia la impresión de [count] copias de un grupo y las da por revisadas. */
-    fun reassignCopies(group: CollectionGroup, count: Int, card: CardPrinting, lang: String? = null) {
+    fun reassignCopies(group: CollectionGroup, count: Int, card: CardPrinting, lang: String? = null, chosen: Collection<Long> = emptyList()) {
         val db = writableDatabase
         db.beginTransaction()
         try {
-            updateCopies(group, count, printingValues(card).apply { lang?.let { put("lang", it) } }, notify = false)
+            updateCopies(group, count, printingValues(card).apply { lang?.let { put("lang", it) } }, chosen, notify = false)
             seedPrice(db, card)
             db.setTransactionSuccessful()
         } finally {
@@ -433,8 +434,8 @@ class CollectionStore(private val db: Db) : AutoCloseable {
     }
 
     /** Borra [count] copias de un grupo; devuelve lo borrado para deshacerlo con [restore]. */
-    fun deleteCopies(group: CollectionGroup, count: Int): List<ContentValues> {
-        val ids = copyIds(group, count)
+    fun deleteCopies(group: CollectionGroup, count: Int, chosen: Collection<Long> = emptyList()): List<ContentValues> {
+        val ids = copyIds(group, count, chosen)
         if (ids.isEmpty()) return emptyList()
         val where = "id IN (${ids.joinToString(",")})"
         val db = writableDatabase
@@ -473,16 +474,20 @@ class CollectionStore(private val db: Db) : AutoCloseable {
         changed()
     }
 
-    private fun updateCopies(group: CollectionGroup, count: Int, values: ContentValues, notify: Boolean = true) {
-        val ids = copyIds(group, count)
+    private fun updateCopies(group: CollectionGroup, count: Int, values: ContentValues, chosen: Collection<Long>, notify: Boolean = true) {
+        val ids = copyIds(group, count, chosen)
         if (ids.isEmpty() || values.size() == 0) return
         writableDatabase.update("entries", values, "id IN (${ids.joinToString(",")})", null)
         if (notify) changed()
     }
 
-    /** Las [count] copias más recientes de un grupo. */
-    private fun copyIds(group: CollectionGroup, count: Int): List<Long> =
-        readableDatabase.rawQuery("SELECT id FROM entries WHERE $GROUP_WHERE ORDER BY id DESC LIMIT $count", group.whereArgs()).use { c ->
+    /** Las [count] copias más recientes de un grupo, o las de [chosen] que sigan en él. */
+    private fun copyIds(group: CollectionGroup, count: Int, chosen: Collection<Long> = emptyList()): List<Long> =
+        readableDatabase.rawQuery(
+            if (chosen.isEmpty()) "SELECT id FROM entries WHERE $GROUP_WHERE ORDER BY id DESC LIMIT $count"
+            else "SELECT id FROM entries WHERE $GROUP_WHERE AND id IN (${chosen.joinToString(",")})",
+            group.whereArgs(),
+        ).use { c ->
             buildList { while (c.moveToNext()) add(c.getLong(0)) }
         }
 

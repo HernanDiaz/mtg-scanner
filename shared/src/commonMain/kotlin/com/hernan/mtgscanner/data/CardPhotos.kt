@@ -35,6 +35,10 @@ class CardPhotos(dirPath: String) {
     /** Rutas de las fotos de estas copias, de la más reciente a la más antigua. */
     fun of(entryIds: Collection<Long>): List<String> = files(entryIds).map { it.toString() }
 
+    /** Copia → ruta de su foto, solo las que tienen, de la más reciente a la más antigua. */
+    fun byEntry(entryIds: Collection<Long>): List<Pair<Long, String>> =
+        entryIds.sortedDescending().map { it to file(it) }.filter { fs.exists(it.second) }.map { (id, f) -> id to f.toString() }
+
     /** Copias con foto. */
     fun ids(): Set<Long> = photoFiles().mapNotNull { it.name.substringBefore('.').toLongOrNull() }.toSet()
 

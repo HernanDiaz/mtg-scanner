@@ -322,4 +322,6 @@
     <string name="change_condition">Change condition</string>
     <string name="remove_n">Remove %1$s</string>
     <string name="apply">Apply</string>
+    <string name="pick_by_photo">Tap the photos to pick which copies</string>
+    <string name="pick_by_number">Pick by number</string>
 </resources>

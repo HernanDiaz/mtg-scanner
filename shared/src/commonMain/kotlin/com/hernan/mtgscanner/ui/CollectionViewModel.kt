@@ -373,18 +373,18 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
     }
 
     /** Cambia [count] copias de un grupo (desde la ficha). */
-    fun editCopies(group: CollectionGroup, count: Int, change: CollectionStore.CopyChange) {
-        viewModelScope.launch(Dispatchers.IO) { store.editCopies(group, count, change) }
+    fun editCopies(group: CollectionGroup, count: Int, change: CollectionStore.CopyChange, chosen: Collection<Long> = emptyList()) {
+        viewModelScope.launch(Dispatchers.IO) { store.editCopies(group, count, change, chosen) }
     }
 
-    fun reassignCopies(group: CollectionGroup, count: Int, printing: CardPrinting, lang: String) {
-        viewModelScope.launch(Dispatchers.IO) { store.reassignCopies(group, count, printing, lang) }
+    fun reassignCopies(group: CollectionGroup, count: Int, printing: CardPrinting, lang: String, chosen: Collection<Long> = emptyList()) {
+        viewModelScope.launch(Dispatchers.IO) { store.reassignCopies(group, count, printing, lang, chosen) }
     }
 
     /** Quita [count] copias de un grupo; se puede deshacer mientras se ve el mensaje. */
-    fun deleteCopies(group: CollectionGroup, count: Int) {
+    fun deleteCopies(group: CollectionGroup, count: Int, chosen: Collection<Long> = emptyList()) {
         viewModelScope.launch(Dispatchers.IO) {
-            val rows = store.deleteCopies(group, count)
+            val rows = store.deleteCopies(group, count, chosen)
             if (rows.isEmpty()) return@launch
             lastDeleted = rows
             val msg = getString(Res.string.deleted_cards, cardsText(rows.size))
@@ -419,9 +419,17 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
 
     suspend fun cardSheet(id: String, name: String, groups: List<CollectionGroup> = emptyList()): CardSheet =
         withContext(Dispatchers.IO) {
-            val photos = if (groups.isEmpty()) emptyList() else app.cardPhotos?.of(groups.flatMap { store.entryIds(it) }).orEmpty()
-            CardSheet(store.storedPrices(id), store.copiesOf(name), photos)
+            CardSheet(store.storedPrices(id), store.copiesOf(name), photosOf(groups))
         }
+
+    /** Las fotos de las copias de un grupo, para elegir a cuáles cambiar. */
+    suspend fun groupPhotos(group: CollectionGroup): List<CopyPhoto> = withContext(Dispatchers.IO) { photosOf(listOf(group)) }
+
+    private fun photosOf(groups: List<CollectionGroup>): List<CopyPhoto> {
+        val photos = app.cardPhotos ?: return emptyList()
+        return groups.flatMap { g -> photos.byEntry(store.entryIds(g)).map { (id, path) -> CopyPhoto(path, id, g) } }
+            .sortedByDescending { it.entryId }
+    }
 
     /** Informar de que la carta de [g] está mal reconocida, con la foto de su copia más reciente si la hay. */
     fun reportWrong(g: CollectionGroup) {

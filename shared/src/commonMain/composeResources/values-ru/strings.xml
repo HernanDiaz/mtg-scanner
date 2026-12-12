@@ -330,4 +330,6 @@
     <string name="change_condition">Изменить состояние</string>
     <string name="remove_n">Убрать %1$s</string>
     <string name="apply">Применить</string>
+    <string name="pick_by_photo">Нажмите на фото, чтобы выбрать экземпляры</string>
+    <string name="pick_by_number">Выбрать по количеству</string>
 </resources>

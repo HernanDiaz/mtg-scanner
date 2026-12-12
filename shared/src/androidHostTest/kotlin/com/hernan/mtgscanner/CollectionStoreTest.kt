@@ -403,6 +403,25 @@ class CollectionStoreTest {
         assertEquals(ids.toSet(), store.allEntryIds())
     }
 
+    /** Las copias elegidas por su foto son las que cambian, aunque no sean las últimas; las de otro grupo no. */
+    @Test fun editChosenCopies() {
+        val bolt = testCatalog.printingsOf("Lightning Bolt").first()
+        val ids = List(4) { store.add(bolt, false, "NM", needsReview = false) }
+        val other = store.add(bolt, false, "MP", needsReview = false)
+        val nm = groups().single { it.condition == "NM" }
+        store.editCopies(nm, 1, CollectionStore.CopyChange(condition = "LP"), chosen = listOf(ids[0], ids[2], other))
+        assertEquals(setOf(ids[0], ids[2]), store.entryIds(groups().single { it.condition == "LP" }).toSet())
+        assertEquals(listOf(other), store.entryIds(groups().single { it.condition == "MP" }))
+
+        val removed = store.deleteCopies(groups().single { it.condition == "NM" }, 2, chosen = listOf(ids[1]))
+        assertEquals(1, removed.size)
+        assertEquals(listOf(ids[3]), store.entryIds(groups().single { it.condition == "NM" }))
+
+        val shock = testCatalog.printingsOf("Shock").first()
+        store.reassignCopies(groups().single { it.condition == "LP" }, 2, shock, chosen = listOf(ids[2]))
+        assertEquals(listOf(ids[2]), store.entryIds(groups().single { it.cardId == shock.id }))
+    }
+
     /** Una carta repartida en varios grupos se exporta línea a línea y la copia de seguridad la deja igual. */
     @Test fun splitGroupsSurviveExportAndBackup() {
         // Una edición que existe en normal y en foil (en las demás el acabado va con la edición).

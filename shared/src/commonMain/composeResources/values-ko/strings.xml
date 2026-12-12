@@ -315,4 +315,6 @@
     <string name="change_condition">상태 변경</string>
     <string name="remove_n">%1$s 제거</string>
     <string name="apply">적용</string>
+    <string name="pick_by_photo">사진을 눌러 카드를 선택하세요</string>
+    <string name="pick_by_number">수량으로 선택</string>
 </resources>

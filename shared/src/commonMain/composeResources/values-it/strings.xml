@@ -320,4 +320,6 @@
     <string name="change_condition">Cambia condizione</string>
     <string name="remove_n">Rimuovi %1$s</string>
     <string name="apply">Applica</string>
+    <string name="pick_by_photo">Tocca le foto per scegliere le copie</string>
+    <string name="pick_by_number">Scegli per numero</string>
 </resources>

@@ -319,4 +319,6 @@
     <string name="change_condition">Cambiar estado</string>
     <string name="remove_n">Quitar %1$s</string>
     <string name="apply">Aplicar</string>
+    <string name="pick_by_photo">Toca las fotos para elegir qué copias</string>
+    <string name="pick_by_number">Elegir por número</string>
 </resources>
