@@ -95,7 +95,7 @@ fun WishlistScreen(vm: WishlistViewModel = LocalServices.current.let { s -> view
         LaunchedEffect(w.cardId) { printing = vm.printingOf(w.cardId) }
         printing?.let { p ->
             CardDetailDialog(
-                printing = p, group = null, deckName = null, currency = ui.currency,
+                printing = p, currency = ui.currency,
                 loadSheet = { vm.cardSheet(p.id, p.name) }, loadDetails = { vm.cardDetails(p.id) },
                 onDismiss = { viewing = null },
             )

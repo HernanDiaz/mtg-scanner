@@ -31,6 +31,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.filled.ArrowDropDown
+import com.hernan.mtgscanner.data.CONDITIONS
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -97,7 +101,7 @@ fun ScannerScreen(vm: ScannerViewModel = LocalServices.current.let { s -> viewMo
         // Abajo: última carta añadida, deshacer y opciones.
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp)) {
             ui.lastAdded?.let { added ->
-                LastAddedCard(added, currency, onEdition = { pickingEdition = true }, onReport = vm::reportLast,
+                LastAddedCard(added, currency, onEdition = { pickingEdition = true }, onCondition = vm::setLastCondition, onReport = vm::reportLast,
                     onUndo = vm::undo, onOpen = { detail = added.printing })
             }
             Spacer(Modifier.size(8.dp))
@@ -136,7 +140,7 @@ fun ScannerScreen(vm: ScannerViewModel = LocalServices.current.let { s -> viewMo
 
     detail?.let { p ->
         CardDetailDialog(
-            printing = p, group = null, deckName = null, currency = currency,
+            printing = p, currency = currency,
             loadSheet = { vm.cardSheet(p) }, loadDetails = { vm.cardDetails(p.id) },
             onDismiss = { detail = null },
         )
@@ -205,7 +209,7 @@ private val DOUBTFUL = Color(0xFFFFB74D)
 @Composable
 private fun LastAddedCard(
     added: AddedCard, currency: com.hernan.mtgscanner.data.Currency,
-    onEdition: () -> Unit, onReport: () -> Unit, onUndo: () -> Unit, onOpen: () -> Unit,
+    onEdition: () -> Unit, onCondition: (String) -> Unit, onReport: () -> Unit, onUndo: () -> Unit, onOpen: () -> Unit,
 ) {
     val p = added.printing
     val doubtful = added.needsReview
@@ -223,8 +227,29 @@ private fun LastAddedCard(
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text("${p.setName} · #${p.collectorNumber}", style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text("${added.lang.uppercase()}${if (added.foil) " · Foil" else ""}", style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // El estado se ve con la carta en la mano: se cambia aquí, solo para esta copia.
+                        Box {
+                            var open by remember { mutableStateOf(false) }
+                            Surface(
+                                onClick = { open = true }, shape = RoundedCornerShape(6.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            ) {
+                                Row(Modifier.padding(start = 6.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(added.condition, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                    Icon(Icons.Default.ArrowDropDown, stringResource(Res.string.condition_label), Modifier.size(18.dp))
+                                }
+                            }
+                            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                                CONDITIONS.forEach { c ->
+                                    DropdownMenuItem(text = { Text(c, fontWeight = if (c == added.condition) FontWeight.Bold else null) },
+                                        onClick = { open = false; onCondition(c) })
+                                }
+                            }
+                        }
+                        Text(" · ${added.lang.uppercase()}${if (added.foil) " · Foil" else ""}", style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     if (added.wished) {
                         Text(stringResource(Res.string.was_on_wishlist), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary)

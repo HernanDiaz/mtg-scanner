@@ -48,7 +48,7 @@ class TestPhotosScanTest {
 
         val wasOn = app.settings.testPhotos.value
         app.settings.setTestPhotos(true)
-        app.testPhotos.clear()
+        app.testPhotos!!.clear()
         val catalog = appCatalog()
         val recognizer = FrameRecognizer(catalog.names, catalog.setCodes, catalog::printingsOf, catalog::bySetAndNumber,
             catalog::art, catalog.symbols, catalog::nameLanguages, catalog::setLanguages)
@@ -76,7 +76,7 @@ class TestPhotosScanTest {
             }
             SystemClock.sleep(1000)
 
-            val photos = app.testPhotos.photos()
+            val photos = app.testPhotos!!.photos()
             println("E2E: ${rows.size} cartas, ${photos.size} fotos: " + photos.joinToString { "${it.gotName} [${it.gotSet} ${it.gotNumber}]" })
             assertTrue("se reconocieron pocas: ${photos.size}", photos.size >= CARDS - 2)
             photos.forEach { assertNotNull("foto sin entrada", it.entryId) }
@@ -92,7 +92,7 @@ class TestPhotosScanTest {
             store.delete(removed.entryId!!)
 
             val zip = File(instr.targetContext.cacheDir, "e2e.zip")
-            app.testPhotos.export(zip.path, store::entriesNow)
+            app.testPhotos!!.export(zip.path, store::entriesNow)
             val out = File(files, "testset/movil_e2e").apply { deleteRecursively(); mkdirs() }
             ZipFile(zip).use { z ->
                 z.entries().asSequence().forEach { e -> z.getInputStream(e).use { i -> File(out, e.name).outputStream().use { i.copyTo(it) } } }
@@ -114,8 +114,8 @@ class TestPhotosScanTest {
             zip.delete()
         } finally {
             // Dejar la colección como estaba.
-            app.testPhotos.photos().mapNotNull { it.entryId }.forEach { app.collection.delete(it) }
-            app.testPhotos.clear()
+            app.testPhotos!!.photos().mapNotNull { it.entryId }.forEach { app.collection.delete(it) }
+            app.testPhotos!!.clear()
             app.settings.setTestPhotos(wasOn)
             ocr.close()
         }

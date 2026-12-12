@@ -29,6 +29,8 @@ data class AddedCard(
     val foil: Boolean,
     val needsReview: Boolean,
     val lang: String,
+    /** Estado (NM, EX...), el de por defecto al escanear. */
+    val condition: String,
     /** Estaba en la lista de deseos (y se ha restado de ella). */
     val wished: Boolean = false,
     /** Ilustración fotografiada (empaquetada), para ordenar las ediciones por parecido. */
@@ -183,14 +185,15 @@ class ScannerViewModel(private val app: AppServices) : ViewModel() {
         scanFeedback(needsReview)
         val art = accepted.photoArt?.toPacked()
         viewModelScope.launch(Dispatchers.IO) {
-            val id = store.add(printing, foil, settings.defaultCondition.value, needsReview, accepted.lang,
+            val condition = settings.defaultCondition.value
+            val id = store.add(printing, foil, condition, needsReview, accepted.lang,
                 art, deckId = _ui.value.scanDeck?.id)
             if (keepPhoto) runCatching { app.cardPhotos?.save(id, photo) }
             if (testing) savePhoto(photo, id, accepted)
             // Mismo tamaño y calidad que las fotos de las cartas (ver CardPhotos).
             lastPhoto = runCatching { id to photo.jpeg(1280, 85) }.getOrNull()
             val wished = store.fulfillWish(printing.name)
-            _ui.update { it.copy(lastAdded = AddedCard(id, printing, foil, needsReview, accepted.lang, wished, art)) }
+            _ui.update { it.copy(lastAdded = AddedCard(id, printing, foil, needsReview, accepted.lang, condition, wished, art)) }
         }
     }
 
@@ -227,6 +230,9 @@ class ScannerViewModel(private val app: AppServices) : ViewModel() {
     fun confirmLast() = updateLast({ it.copy(needsReview = false) }) { store.confirmEntry(it) }
 
     fun setLastLanguage(lang: String) = updateLast({ it.copy(lang = lang) }) { store.setEntryLanguage(it, lang) }
+
+    /** El estado de la última carta (solo esa copia). */
+    fun setLastCondition(c: String) = updateLast({ it.copy(condition = c) }) { store.setEntryCondition(it, c) }
 
     private fun updateLast(change: (AddedCard) -> AddedCard, save: (Long) -> Unit) {
         val last = _ui.value.lastAdded ?: return

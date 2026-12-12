@@ -40,6 +40,8 @@ import org.jetbrains.compose.resources.stringResource
 
 data class CollectionUi(
     val groups: List<CollectionGroup> = emptyList(),
+    /** Lo que se ve en la lista: una fila por carta (impresión), con sus grupos dentro. */
+    val cards: List<CardRow> = emptyList(),
     /** Totales de lo que se está viendo (toda la colección, un mazo, un color...). */
     val summary: CollectionStore.Summary = CollectionStore.Summary(0, 0.0, 0),
     /** Pendientes de revisar en toda la colección (el botón de revisar no depende del filtro). */
@@ -135,6 +137,25 @@ class ValueHistory(
     val down: List<CollectionStore.Mover>,
 )
 
+/**
+ * Todas las copias de una impresión que se están viendo, repartidas en grupos (estado,
+ * idioma, foil, revisión y mazo). En la lista es una fila; la ficha muestra sus grupos.
+ */
+data class CardRow(val groups: List<CollectionGroup>) {
+    val first get() = groups.first()
+    val cardId get() = first.cardId
+    val quantity get() = groups.sumOf { it.quantity }
+    val needsReview get() = groups.any { it.needsReview }
+    /** Valor de todas las copias; null si no hay precio de ninguna. */
+    val value: Double? get() = groups.mapNotNull { g -> g.unitPrice?.times(g.quantity) }.takeIf { it.isNotEmpty() }?.sum()
+}
+
+/** Junta los grupos por impresión, en el orden en que salen (y por valor total si se ordena por valor). */
+fun cardRows(groups: List<CollectionGroup>, sort: CollectionStore.Sort): List<CardRow> {
+    val rows = groups.groupBy { it.cardId }.values.map(::CardRow)
+    return if (sort == CollectionStore.Sort.VALUE) rows.sortedByDescending { it.value ?: 0.0 } else rows
+}
+
 /** Una edición posible en el selector, con su parecido a la foto (0-1) si se conoce. */
 data class PrintingOption(val printing: CardPrinting, val similarity: Double?)
 
@@ -168,7 +189,7 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
                     // El valor de hoy para la gráfica de evolución (con cada cambio: cartas o precios).
                     withContext(Dispatchers.IO) { store.recordValue(CollectionStore.day()) }
                     _ui.update {
-                        it.copy(groups = result.groups, summary = result.summary, pendingTotal = result.pendingTotal,
+                        it.copy(groups = result.groups, cards = cardRows(result.groups, s), summary = result.summary, pendingTotal = result.pendingTotal,
                             decks = result.decks, currency = currency, filter = f, sort = s, priceKind = kind, loaded = true,
                             deckFormats = result.deckFormats)
                     }
@@ -351,6 +372,31 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) { store.setFoil(group, foil) }
     }
 
+    /** Cambia [count] copias de un grupo (desde la ficha). */
+    fun editCopies(group: CollectionGroup, count: Int, change: CollectionStore.CopyChange) {
+        viewModelScope.launch(Dispatchers.IO) { store.editCopies(group, count, change) }
+    }
+
+    fun reassignCopies(group: CollectionGroup, count: Int, printing: CardPrinting, lang: String) {
+        viewModelScope.launch(Dispatchers.IO) { store.reassignCopies(group, count, printing, lang) }
+    }
+
+    /** Quita [count] copias de un grupo; se puede deshacer mientras se ve el mensaje. */
+    fun deleteCopies(group: CollectionGroup, count: Int) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val rows = store.deleteCopies(group, count)
+            if (rows.isEmpty()) return@launch
+            lastDeleted = rows
+            val msg = getString(Res.string.deleted_cards, cardsText(rows.size))
+            _ui.update { it.copy(message = msg, canUndoDelete = true) }
+        }
+    }
+
+    /** Cambia el estado de todas las copias de varias filas (selección). */
+    fun setConditionMany(groups: List<CollectionGroup>, condition: String) {
+        viewModelScope.launch(Dispatchers.IO) { store.setConditionMany(groups, condition) }
+    }
+
     // ------------------------------------------------------------------ evolución del valor
 
     /** Valor de la colección y cartas que más han cambiado de precio en el periodo. */
@@ -371,9 +417,10 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
 
     suspend fun printingOf(id: String): CardPrinting? = withContext(Dispatchers.IO) { app.catalog.await().byId(id) }
 
-    suspend fun cardSheet(id: String, name: String, group: CollectionGroup? = null): CardSheet =
+    suspend fun cardSheet(id: String, name: String, groups: List<CollectionGroup> = emptyList()): CardSheet =
         withContext(Dispatchers.IO) {
-            CardSheet(store.storedPrices(id), store.copiesOf(name), group?.let { g -> app.cardPhotos?.of(store.entryIds(g)) }.orEmpty())
+            val photos = if (groups.isEmpty()) emptyList() else app.cardPhotos?.of(groups.flatMap { store.entryIds(it) }).orEmpty()
+            CardSheet(store.storedPrices(id), store.copiesOf(name), photos)
         }
 
     /** Informar de que la carta de [g] está mal reconocida, con la foto de su copia más reciente si la hay. */

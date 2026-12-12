@@ -310,4 +310,9 @@
     <string name="feedback_subject">MTG Scanner: 제안</string>
     <string name="feedback_body">개선했으면 하는 점이나 작동하지 않는 점을 알려 주세요:</string>
     <string name="send_by_email">이메일로 보내기</string>
+    <string name="edit_copies">사본 편집</string>
+    <string name="condition_label">상태</string>
+    <string name="change_condition">상태 변경</string>
+    <string name="remove_n">%1$s 제거</string>
+    <string name="apply">적용</string>
 </resources>

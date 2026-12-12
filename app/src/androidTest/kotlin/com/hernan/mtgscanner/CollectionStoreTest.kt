@@ -311,6 +311,45 @@ class CollectionStoreTest {
         assertTrue(p.updatedAt > 0)
     }
 
+    /** Ficha por grupos: cambiar solo unas copias las separa; al volver a igualarlas se juntan. */
+    @Test fun editSomeCopies() {
+        val bolts = catalog.printingsOf("Lightning Bolt")
+        repeat(20) { store.add(bolts[0], false, "NM", needsReview = false, lang = "es") }
+        fun groups() = store.groups(Currency.EUR).associate { "${it.cardId == bolts[0].id}|${it.condition}|${it.lang}|${it.foil}" to it.quantity }
+
+        val all = store.groups(Currency.EUR).single()
+        store.editCopies(all, 5, CollectionStore.CopyChange(condition = "LP"))
+        assertEquals(mapOf("true|NM|es|false" to 15, "true|LP|es|false" to 5), groups())
+
+        // Sobre las 5 LP: 1 foil en inglés.
+        val lp = store.groups(Currency.EUR).single { it.condition == "LP" }
+        store.editCopies(lp, 1, CollectionStore.CopyChange(lang = "en", foil = true))
+        assertEquals(mapOf("true|NM|es|false" to 15, "true|LP|es|false" to 4, "true|LP|en|true" to 1), groups())
+
+        // Las 4 LP vuelven a NM y se juntan con las otras.
+        store.editCopies(store.groups(Currency.EUR).single { it.condition == "LP" && !it.foil }, 99, CollectionStore.CopyChange(condition = "NM"))
+        assertEquals(mapOf("true|NM|es|false" to 19, "true|LP|en|true" to 1), groups())
+
+        // Quitar 3 y deshacer; cambiar la edición de 2 (con su idioma).
+        val nm = store.groups(Currency.EUR).single { it.condition == "NM" }
+        val removed = store.deleteCopies(nm, 3)
+        assertEquals(3, removed.size)
+        assertEquals(16, store.groups(Currency.EUR).single { it.condition == "NM" }.quantity)
+        store.restore(removed)
+        store.reassignCopies(store.groups(Currency.EUR).single { it.condition == "NM" }, 2, bolts[1], lang = "it")
+        assertEquals(mapOf("true|NM|es|false" to 17, "true|LP|en|true" to 1, "false|NM|it|false" to 2), groups())
+
+        // Mover 4 a un mazo.
+        val deck = store.createDeck("Burn")
+        store.editCopies(store.groups(Currency.EUR).single { it.cardId == bolts[0].id && it.condition == "NM" }, 4,
+            CollectionStore.CopyChange(deckId = deck, moveDeck = true))
+        assertEquals(4, store.groups(Currency.EUR, CollectionFilter(deckId = deck)).single().quantity)
+
+        // Selección: todo a EX.
+        store.setConditionMany(store.groups(Currency.EUR), "EX")
+        assertTrue(store.groups(Currency.EUR).all { it.condition == "EX" })
+    }
+
     @Test fun wishlist() {
         val bolt = catalog.printingsOf("Lightning Bolt").first()
         store.addWish(bolt, 3)

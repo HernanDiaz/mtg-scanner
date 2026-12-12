@@ -310,4 +310,9 @@
     <string name="feedback_subject">MTG Scanner: ご意見</string>
     <string name="feedback_body">改善してほしい点やうまく動かない点を教えてください:</string>
     <string name="send_by_email">メールで送信</string>
+    <string name="edit_copies">コピーを編集</string>
+    <string name="condition_label">状態</string>
+    <string name="change_condition">状態を変更</string>
+    <string name="remove_n">%1$sを削除</string>
+    <string name="apply">適用</string>
 </resources>

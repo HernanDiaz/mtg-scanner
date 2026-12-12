@@ -391,6 +391,101 @@ class CollectionStore(private val db: Db) : AutoCloseable {
         changed()
     }
 
+    /** Lo que se cambia a unas copias ([editCopies]); null = se deja como está. */
+    data class CopyChange(
+        val condition: String? = null,
+        val lang: String? = null,
+        val foil: Boolean? = null,
+        /** Con [moveDeck], el mazo nuevo (null = ninguno). */
+        val deckId: Long? = null,
+        val moveDeck: Boolean = false,
+        /** Dar por buena la edición sugerida. */
+        val confirm: Boolean = false,
+    )
+
+    /**
+     * Cambia [count] copias de un grupo (las últimas escaneadas). Pasan a formar su propio
+     * grupo, o se juntan con el que ya tenga esos datos; el resto se queda como estaba.
+     */
+    fun editCopies(group: CollectionGroup, count: Int, change: CopyChange) {
+        val values = ContentValues().apply {
+            change.condition?.let { put("condition", it) }
+            change.lang?.let { put("lang", it) }
+            change.foil?.let { put("foil", if (it) 1 else 0) }
+            if (change.moveDeck) { if (change.deckId == null) putNull("deck_id") else put("deck_id", change.deckId) }
+            if (change.confirm) put("needs_review", 0)
+        }
+        updateCopies(group, count, values)
+    }
+
+    /** Cambia la impresión de [count] copias de un grupo y las da por revisadas. */
+    fun reassignCopies(group: CollectionGroup, count: Int, card: CardPrinting, lang: String? = null) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            updateCopies(group, count, printingValues(card).apply { lang?.let { put("lang", it) } }, notify = false)
+            seedPrice(db, card)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+            changed()
+        }
+    }
+
+    /** Borra [count] copias de un grupo; devuelve lo borrado para deshacerlo con [restore]. */
+    fun deleteCopies(group: CollectionGroup, count: Int): List<ContentValues> {
+        val ids = copyIds(group, count)
+        if (ids.isEmpty()) return emptyList()
+        val where = "id IN (${ids.joinToString(",")})"
+        val db = writableDatabase
+        val deleted = ArrayList<ContentValues>()
+        db.beginTransaction()
+        try {
+            db.query("entries", null, where, null, null, null, null).use { c ->
+                while (c.moveToNext()) deleted.add(c.rowValues())
+            }
+            db.delete("entries", where, null)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+            changed()
+        }
+        return deleted
+    }
+
+    /** Cambia el estado de todas las copias de varios grupos (selección múltiple). */
+    fun setConditionMany(groups: Collection<CollectionGroup>, condition: String) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val values = ContentValues().apply { put("condition", condition) }
+            groups.forEach { db.update("entries", values, GROUP_WHERE, it.whereArgs()) }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+            changed()
+        }
+    }
+
+    /** Cambia el estado de una copia (la recién escaneada). */
+    fun setEntryCondition(entryId: Long, condition: String) {
+        writableDatabase.update("entries", ContentValues().apply { put("condition", condition) }, "id = ?", arrayOf(entryId.toString()))
+        changed()
+    }
+
+    private fun updateCopies(group: CollectionGroup, count: Int, values: ContentValues, notify: Boolean = true) {
+        val ids = copyIds(group, count)
+        if (ids.isEmpty() || values.size() == 0) return
+        writableDatabase.update("entries", values, "id IN (${ids.joinToString(",")})", null)
+        if (notify) changed()
+    }
+
+    /** Las [count] copias más recientes de un grupo. */
+    private fun copyIds(group: CollectionGroup, count: Int): List<Long> =
+        readableDatabase.rawQuery("SELECT id FROM entries WHERE $GROUP_WHERE ORDER BY id DESC LIMIT $count", group.whereArgs()).use { c ->
+            buildList { while (c.moveToNext()) add(c.getLong(0)) }
+        }
+
     /** Copias de una carta en la colección, contando todas sus ediciones. */
     fun copiesOf(name: String): Int =
         readableDatabase.rawQuery("SELECT COUNT(*) FROM entries WHERE name = ?", arrayOf(name)).use { c ->

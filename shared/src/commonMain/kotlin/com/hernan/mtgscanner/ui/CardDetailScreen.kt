@@ -7,8 +7,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,8 +26,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,7 +61,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
-import com.hernan.mtgscanner.data.CONDITIONS
 import com.hernan.mtgscanner.data.CardDetails
 import com.hernan.mtgscanner.data.CardPrinting
 import com.hernan.mtgscanner.data.CollectionStore
@@ -72,35 +71,30 @@ import com.hernan.mtgscanner.data.Currency
 class CardSheet(val prices: CollectionStore.StoredPrices?, val copiesOfCard: Int, val photos: List<String> = emptyList())
 
 /**
- * Ficha de una carta: imagen grande, precios, texto, legalidad y enlaces. Si se
- * abre desde una fila de la colección ([group]), también sus copias y acciones.
+ * Ficha de una carta: imagen grande, precios, texto, legalidad y enlaces. Si se abre
+ * desde la colección, también sus copias ([groups]), cada grupo con su botón de editar.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CardDetailDialog(
     printing: CardPrinting,
-    group: CollectionGroup?,
-    deckName: String?,
+    /** Las copias de esta impresión, por grupos (estado, idioma, foil, mazo); vacío = fuera de la colección. */
+    groups: List<CollectionGroup> = emptyList(),
+    deckName: (Long?) -> String? = { null },
     currency: Currency,
     loadSheet: suspend () -> CardSheet,
     loadDetails: suspend () -> CardDetails?,
-    onCondition: (String) -> Unit = {},
-    onFoil: (Boolean) -> Unit = {},
-    onChangeEdition: () -> Unit = {},
-    onMove: () -> Unit = {},
-    onRemoveOne: () -> Unit = {},
+    /** Editar las copias de un grupo. */
+    onEditGroup: (CollectionGroup) -> Unit = {},
     /** Añadir una copia más a la lista de deseos; null = sin botón. */
     onAddWish: (() -> Unit)? = null,
-    /** Porcentaje del precio por el estado de la copia; null si no se valora según el estado. */
-    conditionFactor: Int? = null,
     /** Informar de que la carta está mal reconocida (ver reportWrongCard); null = sin botón. */
     onReportWrong: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
-    var sheet by remember(printing.id, group) { mutableStateOf<CardSheet?>(null) }
+    var sheet by remember(printing.id, groups) { mutableStateOf<CardSheet?>(null) }
     var details by remember(printing.id) { mutableStateOf<CardDetails?>(null) }
     var detailsState by remember(printing.id) { mutableStateOf(DetailsState.LOADING) }
-    LaunchedEffect(printing.id, group) { sheet = loadSheet() }
+    LaunchedEffect(printing.id, groups) { sheet = loadSheet() }
     LaunchedEffect(printing.id) {
         details = loadDetails()
         detailsState = if (details == null) DetailsState.OFFLINE else DetailsState.READY
@@ -129,27 +123,21 @@ fun CardDetailDialog(
                 CardImage(printing, twoFaced = (details?.faces?.size ?: 0) > 1)
 
                 // En tu colección
-                if (group != null) {
+                if (groups.isNotEmpty()) {
                     Section(stringResource(Res.string.in_your_collection))
                     val parts = listOfNotNull(
-                        stringResource(Res.string.copies_of_edition, group.quantity),
+                        stringResource(Res.string.copies_of_edition, groups.sumOf { it.quantity }),
                         sheet?.let { stringResource(Res.string.copies_of_card, it.copiesOfCard) },
-                        languageName(group.lang),
-                        deckName?.let { stringResource(Res.string.deck_named, it) },
                     )
                     Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
-                    FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(selected = group.foil, onClick = { onFoil(!group.foil) }, label = { Text(stringResource(Res.string.foil)) })
-                        CONDITIONS.forEach { c ->
-                            FilterChip(selected = group.condition == c, onClick = { onCondition(c) }, label = { Text(c) })
+                    Column(Modifier.padding(top = 6.dp)) {
+                        groups.forEach { g ->
+                            HorizontalDivider()
+                            CopiesRow(g, deckName(g.deckId), currency, onClick = { onEditGroup(g) })
                         }
+                        HorizontalDivider()
                     }
-                    FlowRow {
-                        TextButton(onClick = onChangeEdition) { Text(stringResource(Res.string.change_edition)) }
-                        TextButton(onClick = onMove) { Text(stringResource(Res.string.move_to_deck)) }
-                        TextButton(onClick = onRemoveOne) { Text(stringResource(Res.string.remove_one)) }
-                        onReportWrong?.let { TextButton(onClick = it) { Text(stringResource(Res.string.report_wrong_card)) } }
-                    }
+                    onReportWrong?.let { TextButton(onClick = it) { Text(stringResource(Res.string.report_wrong_card)) } }
                     // Fotos de las copias, tal como se escanearon (ver CardPhotos).
                     val photos = sheet?.photos.orEmpty()
                     if (photos.isNotEmpty()) {
@@ -176,13 +164,6 @@ fun CardDetailDialog(
                     CircularProgressIndicator(Modifier.size(24.dp))
                 } else {
                     PriceTable(p, printing, currency)
-                    if (group != null && conditionFactor != null) {
-                        Text(
-                            stringResource(Res.string.your_copy_value, group.condition, conditionFactor,
-                                formatPrice(group.unitPrice, currency)),
-                            fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp),
-                        )
-                    }
                     Text(
                         if (p == null || p.updatedAt == 0L) stringResource(Res.string.prices_from_catalog)
                         else stringResource(Res.string.prices_updated_at,
@@ -234,6 +215,34 @@ fun CardDetailDialog(
 }
 
 private enum class DetailsState { LOADING, READY, OFFLINE }
+
+/** Un grupo de copias en la ficha: "15  NM · Español · Foil", su mazo, su valor y el lápiz para editarlo. */
+@Composable
+private fun CopiesRow(g: CollectionGroup, deckName: String?, currency: Currency, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("${g.quantity}", Modifier.widthIn(min = 40.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Column(Modifier.weight(1f)) {
+            Text(listOfNotNull(g.condition, languageName(g.lang), stringResource(Res.string.foil).takeIf { g.foil }).joinToString(" · "),
+                style = MaterialTheme.typography.bodyLarge)
+            deckName?.let {
+                Text(stringResource(Res.string.deck_named, it), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary)
+            }
+            if (g.needsReview) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Warning, null, Modifier.size(14.dp), tint = Color(0xFFFFB74D))
+                    Text(" " + stringResource(Res.string.pending_review), style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFB74D))
+                }
+            }
+        }
+        Text(formatPrice(g.unitPrice?.times(g.quantity), currency), fontWeight = FontWeight.Bold)
+        Icon(Icons.Default.Edit, stringResource(Res.string.edit_copies), Modifier.padding(start = 12.dp, end = 4.dp).size(20.dp),
+            tint = MaterialTheme.colorScheme.primary)
+    }
+}
 
 @Composable
 private fun Section(title: String) {

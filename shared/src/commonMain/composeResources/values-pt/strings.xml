@@ -315,4 +315,9 @@
     <string name="feedback_subject">MTG Scanner: sugestão</string>
     <string name="feedback_body">Conte-nos o que melhoraria ou o que não funciona:</string>
     <string name="send_by_email">Enviar por e-mail</string>
+    <string name="edit_copies">Editar cópias</string>
+    <string name="condition_label">Condição</string>
+    <string name="change_condition">Alterar condição</string>
+    <string name="remove_n">Remover %1$s</string>
+    <string name="apply">Aplicar</string>
 </resources>

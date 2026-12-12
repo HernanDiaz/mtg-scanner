@@ -17,6 +17,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import com.hernan.mtgscanner.data.CONDITIONS
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Box
@@ -113,8 +117,12 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
     var searching by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf<CollectionGroup?>(null) }
-    /** Fila abierta en la ficha de carta (se sigue por su clave: cambia al tocar estado o foil). */
-    var viewing by remember { mutableStateOf<CollectionGroup?>(null) }
+    /** Carta (impresión) abierta en la ficha. */
+    var viewing by remember { mutableStateOf<String?>(null) }
+    /** Grupo de la ficha que se está editando. */
+    var editingCopies by remember { mutableStateOf<CollectionGroup?>(null) }
+    /** Cambiar la edición de unas copias de un grupo (desde la edición de copias). */
+    var copiesEdition by remember { mutableStateOf<Pair<CollectionGroup, Int>?>(null) }
     /** Diálogo de nombre de mazo: crear (id null) o renombrar. */
     var deckDialog by remember { mutableStateOf<Pair<Long?, String>?>(null) }
     var deletingDeck by remember { mutableStateOf<CollectionStore.Deck?>(null) }
@@ -128,7 +136,7 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
     /** Hay fotos de cartas: la exportación ofrece el zip con ellas. */
     var photoCount by remember { mutableStateOf(0) }
     LaunchedEffect(exporting) { if (exporting) photoCount = vm.cardPhotosInfo().first }
-    /** Filas seleccionadas (por su clave); vacío = sin modo selección. */
+    /** Filas seleccionadas (por su carta); vacío = sin modo selección. */
     var selected by remember { mutableStateOf(emptySet<String>()) }
     var confirmDelete by remember { mutableStateOf<List<CollectionGroup>?>(null) }
     var movingMany by remember { mutableStateOf<List<CollectionGroup>?>(null) }
@@ -158,7 +166,7 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
         if (next == null) reviewing = false
     }
 
-    val selectedGroups = ui.groups.filter { it.sheetKey() in selected }
+    val selectedGroups = ui.cards.filter { it.cardId in selected }.flatMap { it.groups }
     PlatformBackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
 
     Column(Modifier.fillMaxSize()) {
@@ -170,7 +178,24 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
                         stringResource(Res.string.selected_count, selectedGroups.size, cardsLabel(selectedGroups.sumOf { it.quantity })),
                         Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
-                    TextButton(onClick = { selected = ui.groups.map { it.sheetKey() }.toSet() }) { Text(stringResource(Res.string.select_all)) }
+                    TextButton(onClick = { selected = ui.cards.map { it.cardId }.toSet() }) { Text(stringResource(Res.string.select_all)) }
+                    Box {
+                        var open by remember { mutableStateOf(false) }
+                        TextButton(onClick = { open = true }, enabled = selectedGroups.isNotEmpty()) {
+                            Text(stringResource(Res.string.condition_label))
+                        }
+                        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                            Text(stringResource(Res.string.change_condition), style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                            CONDITIONS.forEach { c ->
+                                DropdownMenuItem(text = { Text(c) }, onClick = {
+                                    open = false
+                                    vm.setConditionMany(selectedGroups, c)
+                                    selected = emptySet()
+                                })
+                            }
+                        }
+                    }
                     TextButton(onClick = { movingMany = selectedGroups }, enabled = selectedGroups.isNotEmpty()) {
                         Text(stringResource(Res.string.move))
                     }
@@ -382,50 +407,75 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
             }
         }
         LazyColumn(Modifier.fillMaxSize()) {
-            items(ui.groups, key = { "${it.cardId}-${it.foil}-${it.condition}-${it.lang}-${it.needsReview}-${it.deckId}" }) { g ->
-                val key = g.sheetKey()
-                GroupRow(
-                    g, ui.currency,
-                    deckName = if (ui.filter.deckId == null) ui.decks.firstOrNull { it.id == g.deckId }?.name else null,
+            items(ui.cards, key = { it.cardId }) { row ->
+                val key = row.cardId
+                val single = row.groups.singleOrNull()
+                val deckIds = row.groups.map { it.deckId }.distinct()
+                CardRowItem(
+                    row, ui.currency,
+                    deckName = if (ui.filter.deckId == null) deckIds.singleOrNull()?.let { id -> ui.decks.firstOrNull { it.id == id }?.name } else null,
                     selecting = selected.isNotEmpty(),
                     isSelected = key in selected,
                     onSelect = { selected = if (key in selected) selected - key else selected + key },
-                    onClick = { viewing = g },
-                    onEdit = { reviewing = false; editing = g },
-                    onMove = { moving = g },
-                    onRemove = { vm.removeOne(g) },
+                    onClick = { viewing = row.cardId },
+                    onEdit = single?.let { g -> { reviewing = false; editing = g } },
+                    onMove = { if (single != null) moving = single else movingMany = row.groups },
+                    onRemove = single?.let { g -> { vm.removeOne(g) } },
                 )
                 HorizontalDivider()
             }
         }
     }
 
-    viewing?.let { held ->
-        // La fila actualizada si ya se ha vuelto a leer la colección; si no, la que se tenía.
-        val g = ui.groups.firstOrNull { it.sheetKey() == held.sheetKey() } ?: held
-        var printing by remember(g.cardId) { mutableStateOf<CardPrinting?>(null) }
-        LaunchedEffect(g.cardId) { printing = vm.printingOf(g.cardId) }
+    viewing?.let { id ->
+        val row = ui.cards.firstOrNull { it.cardId == id }
+        if (row == null) {
+            // Ya no quedan copias de esta edición a la vista (se quitaron o cambiaron de edición).
+            LaunchedEffect(id) { viewing = null; editingCopies = null }
+            return@let
+        }
+        var printing by remember(id) { mutableStateOf<CardPrinting?>(null) }
+        LaunchedEffect(id) { printing = vm.printingOf(id) }
         printing?.let { p ->
             CardDetailDialog(
-                printing = p, group = g,
-                deckName = ui.decks.firstOrNull { it.id == g.deckId }?.name,
+                printing = p, groups = row.groups,
+                deckName = { d -> ui.decks.firstOrNull { it.id == d }?.name },
                 currency = ui.currency,
-                loadSheet = { vm.cardSheet(g.cardId, g.name, g) },
-                loadDetails = { vm.cardDetails(g.cardId) },
-                onCondition = { c -> vm.setCondition(g, c); viewing = g.copy(condition = c) },
-                onFoil = { f -> vm.setFoil(g, f); viewing = g.copy(foil = f) },
-                onChangeEdition = { viewing = null; reviewing = false; editing = g },
-                onMove = { viewing = null; moving = g },
-                onRemoveOne = {
-                    vm.removeOne(g)
-                    viewing = if (g.quantity > 1) g.copy(quantity = g.quantity - 1) else null
-                },
+                loadSheet = { vm.cardSheet(p.id, p.name, row.groups) },
+                loadDetails = { vm.cardDetails(p.id) },
+                onEditGroup = { editingCopies = it },
                 onAddWish = { vm.addWish(p) },
-                conditionFactor = conditionFactors[g.condition]?.takeIf { conditionPricing },
-                onReportWrong = { vm.reportWrong(g) },
+                onReportWrong = { vm.reportWrong(row.groups.maxBy { it.lastEntryId }) },
                 onDismiss = { viewing = null },
             )
         }
+    }
+    editingCopies?.let { g ->
+        CopiesDialog(
+            group = g, decks = ui.decks,
+            onApply = { count, change -> vm.editCopies(g, count, change); editingCopies = null },
+            onEdition = { count -> editingCopies = null; copiesEdition = g to count },
+            onRemove = { count -> vm.deleteCopies(g, count); editingCopies = null },
+            onDismiss = { editingCopies = null },
+        )
+    }
+    copiesEdition?.let { (group, count) ->
+        var lang by remember(group) { mutableStateOf(group.lang) }
+        PrintingPicker(
+            title = group.name,
+            subtitle = cardsLabel(count),
+            load = { vm.optionsFor(group.name, group.art) },
+            currentId = group.cardId,
+            currency = ui.currency,
+            foil = group.foil,
+            lang = lang,
+            onLangChange = { lang = it },
+            onConfirm = if (group.needsReview || lang != group.lang) {
+                { vm.editCopies(group, count, CollectionStore.CopyChange(lang = lang, confirm = true)); copiesEdition = null }
+            } else null,
+            onPick = { p -> vm.reassignCopies(group, count, p, lang); copiesEdition = null },
+            onDismiss = { copiesEdition = null },
+        )
     }
     editing?.let { group ->
         var lang by remember(group) { mutableStateOf(group.lang) }
@@ -726,13 +776,19 @@ private fun ExportDialog(
     )
 }
 
+/**
+ * Una carta (impresión) en la lista, con todas sus copias. Si todas son iguales, su
+ * estado, idioma y foil; si no, solo la edición (el detalle está en la ficha).
+ * [onEdit] y [onRemove] solo con un grupo (con varios se hace desde la ficha).
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun GroupRow(
-    g: CollectionGroup, currency: Currency, deckName: String?,
+private fun CardRowItem(
+    row: CardRow, currency: Currency, deckName: String?,
     selecting: Boolean, isSelected: Boolean, onSelect: () -> Unit,
-    onClick: () -> Unit, onEdit: () -> Unit, onMove: () -> Unit, onRemove: () -> Unit,
+    onClick: () -> Unit, onEdit: (() -> Unit)?, onMove: () -> Unit, onRemove: (() -> Unit)?,
 ) {
+    val g = row.first
     var menu by remember { mutableStateOf(false) }
     // Pulsación larga: selecciona. Seleccionando, tocar marca o desmarca.
     Row(
@@ -745,23 +801,21 @@ private fun GroupRow(
         CardThumb(g.smallImageUrl, 44.dp)
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (g.needsReview) {
+                if (row.needsReview) {
                     Icon(Icons.Default.Warning, stringResource(Res.string.pending_review), tint = REVIEW_COLOR, modifier = Modifier.size(16.dp))
                 }
                 Text(g.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Text(
-                "${g.setCode.uppercase()} #${g.collectorNumber} · ${g.condition} · ${g.lang.uppercase()}${if (g.foil) " · Foil" else ""}",
-                style = MaterialTheme.typography.bodySmall,
-            )
+            val details = if (row.groups.size == 1) " · ${g.condition} · ${g.lang.uppercase()}${if (g.foil) " · Foil" else ""}" else ""
+            Text("${g.setCode.uppercase()} #${g.collectorNumber}$details", style = MaterialTheme.typography.bodySmall)
             deckName?.let {
                 Text(stringResource(Res.string.deck_named, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text("x${g.quantity}", style = MaterialTheme.typography.bodySmall)
-            Text(formatPrice(g.unitPrice?.times(g.quantity), currency), fontWeight = FontWeight.Bold)
+            Text("x${row.quantity}", style = MaterialTheme.typography.bodySmall)
+            Text(formatPrice(row.value, currency), fontWeight = FontWeight.Bold)
         }
         if (selecting) {
             Checkbox(checked = isSelected, onCheckedChange = { onSelect() })
@@ -770,11 +824,116 @@ private fun GroupRow(
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(text = { Text(stringResource(Res.string.select_several)) }, onClick = { menu = false; onSelect() })
                 DropdownMenuItem(text = { Text(stringResource(Res.string.move_to_deck)) }, onClick = { menu = false; onMove() })
-                DropdownMenuItem(text = { Text(stringResource(Res.string.change_edition)) }, onClick = { menu = false; onEdit() })
-                DropdownMenuItem(text = { Text(stringResource(Res.string.remove_one)) }, onClick = { menu = false; onRemove() })
+                onEdit?.let { DropdownMenuItem(text = { Text(stringResource(Res.string.change_edition)) }, onClick = { menu = false; it() }) }
+                onRemove?.let { DropdownMenuItem(text = { Text(stringResource(Res.string.remove_one)) }, onClick = { menu = false; it() }) }
             }
         }
     }
+}
+
+/**
+ * Editar las copias de un grupo de la ficha: cuántas (todas por defecto) y qué se les
+ * cambia (estado, idioma, foil, mazo). Las cambiadas pasan a su propio grupo.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CopiesDialog(
+    group: CollectionGroup,
+    decks: List<CollectionStore.Deck>,
+    onApply: (count: Int, CollectionStore.CopyChange) -> Unit,
+    onEdition: (count: Int) -> Unit,
+    onRemove: (count: Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var count by remember { mutableStateOf(group.quantity) }
+    var countText by remember { mutableStateOf(group.quantity.toString()) }
+    fun setCount(n: Int) { count = n.coerceIn(1, group.quantity); countText = count.toString() }
+    var condition by remember { mutableStateOf(group.condition) }
+    var lang by remember { mutableStateOf(group.lang) }
+    var foil by remember { mutableStateOf(group.foil) }
+    var deckId by remember { mutableStateOf(group.deckId) }
+    var confirmRemove by remember { mutableStateOf(false) }
+    val change = CollectionStore.CopyChange(
+        condition = condition.takeIf { it != group.condition },
+        lang = lang.takeIf { it != group.lang },
+        foil = foil.takeIf { it != group.foil },
+        deckId = deckId, moveDeck = deckId != group.deckId,
+    )
+    val changed = change.condition != null || change.lang != null || change.foil != null || change.moveDeck
+
+    if (confirmRemove) {
+        AlertDialog(
+            onDismissRequest = { confirmRemove = false },
+            title = { Text(stringResource(Res.string.delete_question, cardsLabel(count))) },
+            confirmButton = {
+                TextButton(onClick = { onRemove(count) }) { Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text(stringResource(Res.string.cancel)) } },
+        )
+        return
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(group.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                // Cuántas: con − y +, o escribiendo el número.
+                if (group.quantity > 1) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(Res.string.copies), Modifier.weight(1f))
+                        TextButton(onClick = { setCount(count - 1) }, enabled = count > 1) { Text("−", style = MaterialTheme.typography.titleLarge) }
+                        TextInput(
+                            value = countText,
+                            onValueChange = { t ->
+                                countText = t.filter(Char::isDigit).take(5)
+                                countText.toIntOrNull()?.let { count = it.coerceIn(1, group.quantity) }
+                            },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.width(72.dp),
+                        )
+                        TextButton(onClick = { setCount(count + 1) }, enabled = count < group.quantity) { Text("+", style = MaterialTheme.typography.titleLarge) }
+                    }
+                    Text(stringResource(Res.string.n_of_m, count, group.quantity), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.End))
+                }
+
+                Text(stringResource(Res.string.condition_label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    CONDITIONS.forEach { c -> FilterChip(selected = condition == c, onClick = { condition = c }, label = { Text(c) }) }
+                }
+                Text(stringResource(Res.string.language), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LANGUAGES.forEach { (code, label) ->
+                        FilterChip(selected = lang == code, onClick = { lang = code }, label = { Text(stringResource(label)) })
+                    }
+                }
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FilterChip(selected = foil, onClick = { foil = !foil }, label = { Text(stringResource(Res.string.foil)) })
+                    if (decks.isNotEmpty()) Box {
+                        var open by remember { mutableStateOf(false) }
+                        val name = decks.firstOrNull { it.id == deckId }?.name ?: stringResource(Res.string.no_deck)
+                        FilterChip(selected = deckId != null, onClick = { open = true },
+                            label = { Text(stringResource(Res.string.deck_named, name), maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                            DropdownMenuItem(text = { Text(stringResource(Res.string.no_deck)) }, onClick = { open = false; deckId = null })
+                            decks.forEach { d ->
+                                DropdownMenuItem(text = { Text(d.name) }, onClick = { open = false; deckId = d.id })
+                            }
+                        }
+                    }
+                }
+                FlowRow(Modifier.padding(top = 8.dp)) {
+                    TextButton(onClick = { onEdition(count) }) { Text(stringResource(Res.string.change_edition)) }
+                    TextButton(onClick = { confirmRemove = true }) {
+                        Text(stringResource(Res.string.remove_n, cardsLabel(count)), color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onApply(count, change) }, enabled = changed) { Text(stringResource(Res.string.apply)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
+    )
 }
 
 /** Mover varias filas enteras a un mazo (o sacarlas del suyo). [onMove]: mazo, o nombre de uno nuevo. */
@@ -1009,9 +1168,6 @@ private fun PrintingRow(opt: PrintingOption, isCurrent: Boolean, currency: Curre
         Text(formatPrice(p.prices.of(currency, foil), currency))
     }
 }
-
-/** Identifica una fila de la colección (las mismas columnas que la agrupan). */
-private fun CollectionGroup.sheetKey() = "$cardId|$foil|$condition|$lang|$needsReview|$deckId"
 
 /** El texto de búsqueda casa con nombre de la edición, código, número o año (sin tildes ni mayúsculas). */
 private fun matchesPrinting(p: CardPrinting, query: String): Boolean {

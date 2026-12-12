@@ -317,4 +317,9 @@
     <string name="feedback_subject">MTG Scanner: suggestion</string>
     <string name="feedback_body">Tell us what you would improve or what does not work:</string>
     <string name="send_by_email">Send by email</string>
+    <string name="edit_copies">Edit copies</string>
+    <string name="condition_label">Condition</string>
+    <string name="change_condition">Change condition</string>
+    <string name="remove_n">Remove %1$s</string>
+    <string name="apply">Apply</string>
 </resources>
