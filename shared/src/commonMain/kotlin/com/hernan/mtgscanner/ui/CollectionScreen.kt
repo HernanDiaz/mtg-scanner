@@ -119,8 +119,9 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
     var moving by remember { mutableStateOf<CollectionGroup?>(null) }
     /** Carta (impresión) abierta en la ficha. */
     var viewing by remember { mutableStateOf<String?>(null) }
-    /** Grupo de la ficha que se está editando. */
+    /** Grupo de la ficha que se está editando, y si su edición existe en normal y en foil. */
     var editingCopies by remember { mutableStateOf<CollectionGroup?>(null) }
+    var editingBothFinishes by remember { mutableStateOf(true) }
     /** Cambiar la edición de unas copias de un grupo (desde la edición de copias). */
     var copiesEdition by remember { mutableStateOf<Pair<CollectionGroup, Int>?>(null) }
     /** Diálogo de nombre de mazo: crear (id null) o renombrar. */
@@ -443,7 +444,7 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
                 currency = ui.currency,
                 loadSheet = { vm.cardSheet(p.id, p.name, row.groups) },
                 loadDetails = { vm.cardDetails(p.id) },
-                onEditGroup = { editingCopies = it },
+                onEditGroup = { editingCopies = it; editingBothFinishes = p.hasFoil && p.hasNonfoil },
                 onAddWish = { vm.addWish(p) },
                 onReportWrong = { vm.reportWrong(row.groups.maxBy { it.lastEntryId }) },
                 onDismiss = { viewing = null },
@@ -452,7 +453,7 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
     }
     editingCopies?.let { g ->
         CopiesDialog(
-            group = g, decks = ui.decks,
+            group = g, decks = ui.decks, foilChoice = editingBothFinishes,
             onApply = { count, change -> vm.editCopies(g, count, change); editingCopies = null },
             onEdition = { count -> editingCopies = null; copiesEdition = g to count },
             onRemove = { count -> vm.deleteCopies(g, count); editingCopies = null },
@@ -840,6 +841,8 @@ private fun CardRowItem(
 private fun CopiesDialog(
     group: CollectionGroup,
     decks: List<CollectionStore.Deck>,
+    /** La edición existe en normal y en foil (si no, el acabado no se elige: va con la edición). */
+    foilChoice: Boolean,
     onApply: (count: Int, CollectionStore.CopyChange) -> Unit,
     onEdition: (count: Int) -> Unit,
     onRemove: (count: Int) -> Unit,
@@ -909,7 +912,7 @@ private fun CopiesDialog(
                     }
                 }
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FilterChip(selected = foil, onClick = { foil = !foil }, label = { Text(stringResource(Res.string.foil)) })
+                    if (foilChoice) FilterChip(selected = foil, onClick = { foil = !foil }, label = { Text(stringResource(Res.string.foil)) })
                     if (decks.isNotEmpty()) Box {
                         var open by remember { mutableStateOf(false) }
                         val name = decks.firstOrNull { it.id == deckId }?.name ?: stringResource(Res.string.no_deck)

@@ -355,6 +355,80 @@ class CollectionStoreTest {
         assertTrue(store.groups(Currency.EUR).all { it.condition == "EX" })
     }
 
+    /** Copias pendientes de revisar: cambiar su estado no las da por revisadas; confirmar unas sí. */
+    @Test fun editSomePendingCopies() {
+        val swamp = testCatalog.printingsOf("Swamp").first()
+        repeat(3) { store.add(swamp, false, "NM", needsReview = true) }
+        store.editCopies(groups().single(), 2, CollectionStore.CopyChange(condition = "EX"))
+        assertEquals(mapOf("NM" to true, "EX" to true), groups().associate { it.condition to it.needsReview })
+        assertEquals(3, store.summary(Currency.EUR).pendingReview)
+
+        store.editCopies(groups().single { it.condition == "EX" }, 1, CollectionStore.CopyChange(confirm = true))
+        assertEquals(2, store.summary(Currency.EUR).pendingReview)
+        assertEquals(1, groups().single { !it.needsReview }.quantity)
+    }
+
+    /** Más copias de las que hay = todas; ninguna = nada; los demás grupos de la carta no se tocan. */
+    @Test fun editCopiesLimits() {
+        val bolt = testCatalog.printingsOf("Lightning Bolt").first()
+        val deck = store.createDeck("Burn")
+        repeat(2) { store.add(bolt, false, "NM", needsReview = false) }
+        repeat(2) { store.add(bolt, false, "NM", needsReview = false, deckId = deck) }
+        val loose = groups().single { it.deckId == null }
+
+        store.editCopies(loose, 0, CollectionStore.CopyChange(condition = "LP"))
+        assertTrue(groups().all { it.condition == "NM" })
+        assertTrue(store.deleteCopies(loose, 0).isEmpty())
+
+        store.editCopies(loose, 99, CollectionStore.CopyChange(condition = "LP"))
+        assertEquals(mapOf(null to "LP", deck to "NM"), groups().associate { it.deckId to it.condition })
+        assertEquals(4, store.summary(Currency.EUR).cards)
+
+        // Sin cambios no se toca nada (ni se avisa a la pantalla).
+        val version = store.version.value
+        store.editCopies(groups().first(), 1, CollectionStore.CopyChange())
+        assertEquals(version, store.version.value)
+    }
+
+    /** Las copias que se cambian son las últimas escaneadas; quitar y deshacer conserva sus ids (y sus fotos). */
+    @Test fun editCopiesTakesTheNewestAndKeepsIds() {
+        val bolt = testCatalog.printingsOf("Lightning Bolt").first()
+        val ids = List(4) { store.add(bolt, false, "NM", needsReview = false) }
+        store.editCopies(groups().single(), 1, CollectionStore.CopyChange(condition = "LP"))
+        assertEquals(listOf(ids.last()), store.entryIds(groups().single { it.condition == "LP" }))
+
+        val nm = groups().single { it.condition == "NM" }
+        val removed = store.deleteCopies(nm, 2)
+        store.restore(removed)
+        assertEquals(ids.toSet(), store.allEntryIds())
+    }
+
+    /** Una carta repartida en varios grupos se exporta línea a línea y la copia de seguridad la deja igual. */
+    @Test fun splitGroupsSurviveExportAndBackup() {
+        // Una edición que existe en normal y en foil (en las demás el acabado va con la edición).
+        val bolt = testCatalog.printingsOf("Lightning Bolt").first { it.hasFoil && it.hasNonfoil }
+        repeat(20) { store.add(bolt, false, "NM", needsReview = false, lang = "es") }
+        store.editCopies(groups().single(), 5, CollectionStore.CopyChange(condition = "LP"))
+        store.editCopies(groups().single { it.condition == "LP" }, 1, CollectionStore.CopyChange(foil = true, lang = "en"))
+        val deck = store.createDeck("Burn")
+        store.editCopies(groups().single { it.condition == "NM" }, 4, CollectionStore.CopyChange(deckId = deck, moveDeck = true))
+        assertEquals(4, groups().size)
+        val before = snapshot()
+
+        val names = store.decks().associate { it.id to it.name }
+        val lines = CollectionExport.lines(groups(), catalog::setName, { names[it] }, detailed = true)
+        assertEquals(4, lines.size)
+        assertEquals(20, lines.sumOf { it.quantity })
+
+        val csv = CollectionExport.csv(lines, Currency.EUR)
+        val result = CollectionImport.resolve(CollectionImport.parse(csv), lookup)
+        assertTrue(result.failed.isEmpty())
+        store.import(result.items, replace = true)
+        assertEquals(before, snapshot())
+    }
+
+    private fun groups() = store.groups(Currency.EUR)
+
     @Test fun wishlist() {
         val bolt = catalog.printingsOf("Lightning Bolt").first()
         store.addWish(bolt, 3)

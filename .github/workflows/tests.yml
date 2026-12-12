@@ -1,6 +1,7 @@
 # Pruebas del código común en cada push: reconocimiento, colección (SQLite real),
 # escáner sin cámara, importar/exportar. En Linux (minutos x1, unos 4-6 por ejecución).
-# En local: ./gradlew :shared:testAndroidHostTest
+# También las de la app Android (copia de seguridad, exportar fotos, ficheros).
+# En local: ./gradlew :shared:testAndroidHostTest :app:testDebugUnitTest
 name: Pruebas
 
 on:
@@ -30,10 +31,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release download catalog -p catalog.sqlite -D app/src/main/assets --clobber
       - name: Pruebas
-        run: ./gradlew :shared:testAndroidHostTest
+        run: ./gradlew :shared:testAndroidHostTest :app:testDebugUnitTest
       - name: Resultados de las pruebas
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: resultados-pruebas
-          path: shared/build/reports/tests/
+          path: |
+            shared/build/reports/tests/
+            app/build/reports/tests/
