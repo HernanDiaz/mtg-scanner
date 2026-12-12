@@ -1,43 +1,49 @@
 package com.hernan.mtgscanner
 
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import com.hernan.mtgscanner.data.CardmarketGuide
-import com.hernan.mtgscanner.data.CollectionGroup
-import android.database.sqlite.SQLiteDatabase
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.hernan.mtgscanner.data.CardmarketPrices
-import com.hernan.mtgscanner.data.Catalog
-import com.hernan.mtgscanner.data.PriceKind
-import com.hernan.mtgscanner.data.Prices
 import com.hernan.mtgscanner.data.CollectionExport
 import com.hernan.mtgscanner.data.CollectionFilter
+import com.hernan.mtgscanner.data.CollectionGroup
 import com.hernan.mtgscanner.data.CollectionImport
 import com.hernan.mtgscanner.data.CollectionStore
 import com.hernan.mtgscanner.data.Currency
-import org.junit.After
-import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
-import org.junit.runner.RunWith
+import com.hernan.mtgscanner.data.PriceKind
+import com.hernan.mtgscanner.data.Prices
+import java.io.File
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
-/** La colección sobre SQLite real (en un fichero aparte para no tocar la del emulador). */
-@RunWith(AndroidJUnit4::class)
+/**
+ * La colección sobre SQLite real, en la JVM (sin emulador): se ejecuta en cada
+ * `./gradlew :shared:testAndroidHostTest` y en GitHub Actions.
+ */
 class CollectionStoreTest {
-    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val dbFile = tempDbFile()
     private lateinit var store: CollectionStore
-    private val catalog by lazy { appCatalog() }
+    private val catalog get() = testCatalog
 
-    @Before fun setUp() {
-        context.deleteDatabase(DB)
-        store = CollectionStore(context, DB)
+    private fun openStore() = testStore(dbFile)
+
+    /** Una base de datos como la de una versión anterior de la app. */
+    private fun withRawDb(block: (androidx.sqlite.SQLiteConnection) -> Unit) {
+        BundledSQLiteDriver().open(dbFile.path).let { db -> try { block(db) } finally { db.close() } }
     }
 
-    @After fun tearDown() {
+    @BeforeTest fun setUp() {
+        store = openStore()
+    }
+
+    @AfterTest fun tearDown() {
         store.close()
-        context.deleteDatabase(DB)
+        dbFile.delete()
     }
 
     @Test fun confirmingTheSuggestedPrintingClearsReview() {
@@ -73,7 +79,7 @@ class CollectionStoreTest {
         store.restore(deleted)
         val after = store.groups(Currency.EUR)
         assertEquals(before.map { it.sheetKeyForTest() }.sorted(), after.map { it.sheetKeyForTest() }.sorted())
-        assertArrayEquals(art, after.single { it.name == "Swamp" }.art)
+        assertContentEquals(art, after.single { it.name == "Swamp" }.art)
 
         val deck = store.createDeck("Pruebas")
         store.moveGroupsToDeck(after.filter { it.name != "Shock" }, deck)
@@ -102,7 +108,7 @@ class CollectionStoreTest {
         val art = ByteArray(288) { it.toByte() }
         store.add(swamps[0], false, "NM", needsReview = true, art = art)
         val group = store.groups(Currency.EUR).single()
-        assertArrayEquals(art, group.art)
+        assertContentEquals(art, group.art)
 
         store.reassign(group, swamps[1])
 
@@ -257,10 +263,9 @@ class CollectionStoreTest {
     /** Desde la versión 4 (la actual del móvil): se conservan los precios y se añade la guía. */
     @Test fun upgradesFromVersion4() {
         store.close()
-        context.deleteDatabase(DB)
+        dbFile.delete()
         val bolt = catalog.printingsOf("Lightning Bolt").first { it.cardmarketId != null }
-        val path = context.getDatabasePath(DB).apply { parentFile?.mkdirs() }
-        SQLiteDatabase.openOrCreateDatabase(path, null).use { db ->
+        withRawDb { db ->
             db.execSQL("""
                 CREATE TABLE entries (id INTEGER PRIMARY KEY AUTOINCREMENT, card_id TEXT NOT NULL, name TEXT NOT NULL,
                   set_code TEXT NOT NULL, collector_number TEXT NOT NULL, foil INTEGER NOT NULL, condition TEXT NOT NULL,
@@ -272,9 +277,9 @@ class CollectionStoreTest {
             db.execSQL("INSERT INTO entries (card_id, name, set_code, collector_number, foil, condition, needs_review, added_at, colors) " +
                 "VALUES ('${bolt.id}', 'Lightning Bolt', '${bolt.setCode}', '${bolt.collectorNumber}', 0, 'NM', 0, 0, 'R')")
             db.execSQL("INSERT INTO prices VALUES ('${bolt.id}', 1.5, NULL, NULL, NULL, 0)")
-            db.version = 4
+            db.execSQL("PRAGMA user_version = 4")
         }
-        store = CollectionStore(context, DB)
+        store = openStore()
         assertEquals(1.5, store.summary(Currency.EUR).total, 1e-9)
         assertTrue(store.cardmarketIds().isEmpty())
         store.backfillCardmarketIds { id -> catalog.byId(id)?.cardmarketId }
@@ -453,10 +458,9 @@ class CollectionStoreTest {
     /** El móvil con la versión anterior (base de datos v3) conserva sus cartas y recupera los colores. */
     @Test fun upgradesFromVersion3AndBackfillsColors() {
         store.close()
-        context.deleteDatabase(DB)
+        dbFile.delete()
         val bolt = catalog.printingsOf("Lightning Bolt").first()
-        val path = context.getDatabasePath(DB).apply { parentFile?.mkdirs() }
-        SQLiteDatabase.openOrCreateDatabase(path, null).use { db ->
+        withRawDb { db ->
             db.execSQL("""
                 CREATE TABLE entries (id INTEGER PRIMARY KEY AUTOINCREMENT, card_id TEXT NOT NULL, name TEXT NOT NULL,
                   set_code TEXT NOT NULL, collector_number TEXT NOT NULL, foil INTEGER NOT NULL, condition TEXT NOT NULL,
@@ -465,9 +469,9 @@ class CollectionStoreTest {
             db.execSQL("CREATE TABLE prices (card_id TEXT PRIMARY KEY, eur REAL, eur_foil REAL, usd REAL, usd_foil REAL, updated_at INTEGER NOT NULL)")
             db.execSQL("INSERT INTO entries (card_id, name, set_code, collector_number, foil, condition, needs_review, added_at) " +
                 "VALUES ('${bolt.id}', 'Lightning Bolt', '${bolt.setCode}', '${bolt.collectorNumber}', 0, 'NM', 0, 0)")
-            db.version = 3
+            db.execSQL("PRAGMA user_version = 3")
         }
-        store = CollectionStore(context, DB)
+        store = openStore()
         assertTrue(store.groups(Currency.EUR, CollectionFilter(colors = setOf('R'))).isEmpty()) // aún sin colores
         store.backfillColors { id -> catalog.byId(id)?.colors }
         assertEquals("Lightning Bolt", store.groups(Currency.EUR, CollectionFilter(colors = setOf('R'))).single().name)
@@ -477,9 +481,8 @@ class CollectionStoreTest {
     /** Los móviles con la versión anterior (base de datos v2) conservan sus cartas. */
     @Test fun upgradesFromVersion2() {
         store.close()
-        context.deleteDatabase(DB)
-        val path = context.getDatabasePath(DB).apply { parentFile?.mkdirs() }
-        SQLiteDatabase.openOrCreateDatabase(path, null).use { db ->
+        dbFile.delete()
+        withRawDb { db ->
             db.execSQL("""
                 CREATE TABLE entries (id INTEGER PRIMARY KEY AUTOINCREMENT, card_id TEXT NOT NULL, name TEXT NOT NULL,
                   set_code TEXT NOT NULL, collector_number TEXT NOT NULL, foil INTEGER NOT NULL, condition TEXT NOT NULL,
@@ -488,9 +491,9 @@ class CollectionStoreTest {
             db.execSQL("CREATE TABLE prices (card_id TEXT PRIMARY KEY, eur REAL, eur_foil REAL, usd REAL, usd_foil REAL, updated_at INTEGER NOT NULL)")
             db.execSQL("INSERT INTO entries (card_id, name, set_code, collector_number, foil, condition, needs_review, added_at) " +
                 "VALUES ('x', 'Old Card', 'lea', '1', 0, 'NM', 1, 0)")
-            db.version = 2
+            db.execSQL("PRAGMA user_version = 2")
         }
-        store = CollectionStore(context, DB)
+        store = openStore()
         val g = store.groups(Currency.EUR).single()
         assertEquals("Old Card", g.name)
         assertEquals(null, g.art)

@@ -67,6 +67,11 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
+        // Pruebas de la colección sobre SQLite real en la JVM (sin emulador): SQLite incluido.
+        getByName("androidHostTest").dependencies {
+            implementation(libs.sqlite.bundled.jvm)
+            implementation(libs.kotlinx.coroutines.test)
+        }
     }
 }
 
