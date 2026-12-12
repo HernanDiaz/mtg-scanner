@@ -892,7 +892,7 @@ private fun DeckNameDialog(title: String, initial: String, onConfirm: (String) -
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PrintingPicker(
+internal fun PrintingPicker(
     title: String,
     subtitle: String?,
     load: suspend () -> List<PrintingOption>,

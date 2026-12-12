@@ -328,21 +328,49 @@ class CollectionStore(private val db: Db) : AutoCloseable {
         val db = writableDatabase
         db.beginTransaction()
         try {
-            db.update("entries", ContentValues().apply {
-                put("card_id", card.id)
-                put("name", card.name)
-                put("set_code", card.setCode)
-                put("collector_number", card.collectorNumber)
-                put("colors", card.colors)
-                put("legal", card.legality)
-                put("needs_review", 0)
-            }, GROUP_WHERE, group.whereArgs())
+            db.update("entries", printingValues(card), GROUP_WHERE, group.whereArgs())
             seedPrice(db, card)
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
             changed()
         }
+    }
+
+    /** Lo mismo con una sola copia (la recién escaneada). */
+    fun reassignEntry(entryId: Long, card: CardPrinting) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.update("entries", printingValues(card), "id = ?", arrayOf(entryId.toString()))
+            seedPrice(db, card)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+            changed()
+        }
+    }
+
+    private fun printingValues(card: CardPrinting) = ContentValues().apply {
+        put("card_id", card.id)
+        put("name", card.name)
+        put("set_code", card.setCode)
+        put("collector_number", card.collectorNumber)
+        put("colors", card.colors)
+        put("legal", card.legality)
+        put("needs_review", 0)
+    }
+
+    /** Da por buena la edición sugerida de una copia. */
+    fun confirmEntry(entryId: Long) {
+        writableDatabase.update("entries", ContentValues().apply { put("needs_review", 0) }, "id = ?", arrayOf(entryId.toString()))
+        changed()
+    }
+
+    /** Cambia el idioma de una copia. */
+    fun setEntryLanguage(entryId: Long, lang: String) {
+        writableDatabase.update("entries", ContentValues().apply { put("lang", lang) }, "id = ?", arrayOf(entryId.toString()))
+        changed()
     }
 
     /** Da por buena la edición sugerida de un grupo. */

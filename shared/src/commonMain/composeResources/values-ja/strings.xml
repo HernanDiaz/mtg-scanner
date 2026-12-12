@@ -32,7 +32,7 @@
     <string name="torch">ライト</string>
     <string name="scan_deck_question">カードをどのデッキに入れますか?</string>
     <string name="or_new_deck">または新しいデッキ</string>
-    <string name="doubtful_edition">エキスパンションが不確か: コレクションで確認してください</string>
+    <string name="doubtful_edition">エキスパンションが不確か: 確認してください</string>
     <string name="undo">元に戻す</string>
 
     <!-- Colección: cabecera y filtros -->
@@ -299,7 +299,9 @@
     <string name="language_system">端末の言語</string>
 
     <!-- Informar de una carta mal reconocida, sugerencias y quejas (ver Feedback.kt) -->
-    <string name="report_short">違う?</string>
+    <string name="edition_short">エキスパンション</string>
+    <string name="choose_edition">エキスパンションを選択</string>
+    <string name="report_short">報告</string>
     <string name="report_wrong_card">認識が間違っている?報告する</string>
     <string name="report_subject">誤認識されたカード: %1$s</string>
     <string name="report_body">本当はどのカードですか(名前、エディション、言語)?その他の情報も役立ちます:</string>

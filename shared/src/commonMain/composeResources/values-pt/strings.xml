@@ -34,7 +34,7 @@
     <string name="torch">Lanterna</string>
     <string name="scan_deck_question">Para qual deck vão as cartas?</string>
     <string name="or_new_deck">Ou um deck novo</string>
-    <string name="doubtful_edition">Edição incerta: revise-a na Coleção</string>
+    <string name="doubtful_edition">Edição incerta: confira</string>
     <string name="undo">Desfazer</string>
 
     <!-- Colección: cabecera y filtros -->
@@ -304,7 +304,9 @@
     <string name="language_system">Idioma do celular</string>
 
     <!-- Informar de una carta mal reconocida, sugerencias y quejas (ver Feedback.kt) -->
-    <string name="report_short">Errada?</string>
+    <string name="edition_short">Edição</string>
+    <string name="choose_edition">Escolher edição</string>
+    <string name="report_short">Reportar</string>
     <string name="report_wrong_card">Mal reconhecida? Avise-nos</string>
     <string name="report_subject">Carta mal reconhecida: %1$s</string>
     <string name="report_body">Qual é realmente a carta (nome, edição e idioma)? Qualquer outro detalhe ajuda:</string>

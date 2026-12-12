@@ -34,7 +34,7 @@
     <string name="torch">Taschenlampe</string>
     <string name="scan_deck_question">In welches Deck kommen die Karten?</string>
     <string name="or_new_deck">Oder ein neues Deck</string>
-    <string name="doubtful_edition">Edition unsicher: in der Sammlung prüfen</string>
+    <string name="doubtful_edition">Edition unsicher: bitte prüfen</string>
     <string name="undo">Rückgängig</string>
 
     <!-- Colección: cabecera y filtros -->
@@ -304,7 +304,9 @@
     <string name="language_system">Sprache des Telefons</string>
 
     <!-- Informar de una carta mal reconocida, sugerencias y quejas (ver Feedback.kt) -->
-    <string name="report_short">Falsch?</string>
+    <string name="edition_short">Edition</string>
+    <string name="choose_edition">Edition wählen</string>
+    <string name="report_short">Melden</string>
     <string name="report_wrong_card">Falsch erkannt? Melden</string>
     <string name="report_subject">Falsch erkannte Karte: %1$s</string>
     <string name="report_body">Welche Karte ist es wirklich (Name, Edition und Sprache)? Alles Weitere hilft:</string>

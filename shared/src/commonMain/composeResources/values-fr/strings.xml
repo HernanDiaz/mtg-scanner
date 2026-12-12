@@ -34,7 +34,7 @@
     <string name="torch">Lampe</string>
     <string name="scan_deck_question">Dans quel deck vont les cartes ?</string>
     <string name="or_new_deck">Ou un nouveau deck</string>
-    <string name="doubtful_edition">Édition incertaine : vérifiez-la dans la Collection</string>
+    <string name="doubtful_edition">Édition incertaine : vérifiez-la</string>
     <string name="undo">Annuler</string>
 
     <!-- Colección: cabecera y filtros -->
@@ -304,7 +304,9 @@
     <string name="language_system">Langue du téléphone</string>
 
     <!-- Informar de una carta mal reconocida, sugerencias y quejas (ver Feedback.kt) -->
-    <string name="report_short">Erreur ?</string>
+    <string name="edition_short">Édition</string>
+    <string name="choose_edition">Choisir l'édition</string>
+    <string name="report_short">Signaler</string>
     <string name="report_wrong_card">Mal reconnue ? Signalez-le</string>
     <string name="report_subject">Carte mal reconnue : %1$s</string>
     <string name="report_body">De quelle carte s’agit-il vraiment (nom, édition et langue) ? Tout autre détail aide :</string>

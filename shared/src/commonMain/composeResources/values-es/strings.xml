@@ -33,7 +33,7 @@
     <string name="torch">Linterna</string>
     <string name="scan_deck_question">¿A qué mazo van las cartas?</string>
     <string name="or_new_deck">O un mazo nuevo</string>
-    <string name="doubtful_edition">Edición dudosa: revísala en Colección</string>
+    <string name="doubtful_edition">Edición dudosa: compruébala</string>
     <string name="undo">Deshacer</string>
 
     <!-- Colección: cabecera y filtros -->
@@ -303,7 +303,9 @@
     <string name="language_system">Idioma del móvil</string>
 
     <!-- Informar de una carta mal reconocida, sugerencias y quejas (ver Feedback.kt) -->
-    <string name="report_short">¿Equivocada?</string>
+    <string name="edition_short">Edición</string>
+    <string name="choose_edition">Elegir edición</string>
+    <string name="report_short">Reportar</string>
     <string name="report_wrong_card">¿Mal reconocida? Avísanos</string>
     <string name="report_subject">Carta mal reconocida: %1$s</string>
     <string name="report_body">¿Qué carta es en realidad (nombre, edición e idioma)? Cualquier otro detalle ayuda:</string>

@@ -34,7 +34,7 @@
     <string name="torch">Torcia</string>
     <string name="scan_deck_question">In quale mazzo vanno le carte?</string>
     <string name="or_new_deck">Oppure un nuovo mazzo</string>
-    <string name="doubtful_edition">Edizione incerta: controllala in Collezione</string>
+    <string name="doubtful_edition">Edizione incerta: controllala</string>
     <string name="undo">Annulla</string>
 
     <!-- Colección: cabecera y filtros -->
@@ -304,7 +304,9 @@
     <string name="language_system">Lingua del telefono</string>
 
     <!-- Informar de una carta mal reconocida, sugerencias y quejas (ver Feedback.kt) -->
-    <string name="report_short">Sbagliata?</string>
+    <string name="edition_short">Edizione</string>
+    <string name="choose_edition">Scegli edizione</string>
+    <string name="report_short">Segnala</string>
     <string name="report_wrong_card">Riconosciuta male? Segnalalo</string>
     <string name="report_subject">Carta riconosciuta male: %1$s</string>
     <string name="report_body">Qual è davvero la carta (nome, edizione e lingua)? Ogni altro dettaglio aiuta:</string>

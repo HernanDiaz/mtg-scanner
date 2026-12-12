@@ -1,6 +1,17 @@
 package com.hernan.mtgscanner.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.background
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.clickable
@@ -57,6 +68,7 @@ fun ScannerScreen(vm: ScannerViewModel = LocalServices.current.let { s -> viewMo
     val testing = testingPref && vm.hasTestPhotos
     var choosingDeck by remember { mutableStateOf(false) }
     var detail by remember { mutableStateOf<com.hernan.mtgscanner.data.CardPrinting?>(null) }
+    var pickingEdition by remember { mutableStateOf(false) }
 
     // El OCR solo mira dentro del marco guía; necesita saber cómo se ve la cámara.
     Box(Modifier.fillMaxSize().background(Color.Black).onSizeChanged { vm.viewSize = it.width to it.height }) {
@@ -84,7 +96,10 @@ fun ScannerScreen(vm: ScannerViewModel = LocalServices.current.let { s -> viewMo
 
         // Abajo: última carta añadida, deshacer y opciones.
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp)) {
-            ui.lastAdded?.let { added -> LastAddedCard(added, currency, onUndo = vm::undo, onReport = vm::reportLast, onOpen = { detail = added.printing }) }
+            ui.lastAdded?.let { added ->
+                LastAddedCard(added, currency, onEdition = { pickingEdition = true }, onReport = vm::reportLast,
+                    onUndo = vm::undo, onOpen = { detail = added.printing })
+            }
             Spacer(Modifier.size(8.dp))
             // Modo de prueba: cuántas fotos van y guardar la de una carta que no reconoce.
             if (testing) {
@@ -126,6 +141,20 @@ fun ScannerScreen(vm: ScannerViewModel = LocalServices.current.let { s -> viewMo
             onDismiss = { detail = null },
         )
     }
+    val last = ui.lastAdded
+    if (pickingEdition && last != null) {
+        PrintingPicker(
+            title = last.printing.name, subtitle = null,
+            load = { vm.editionOptions(last) },
+            currentId = last.printing.id, currency = currency, foil = last.foil, lang = last.lang,
+            onLangChange = vm::setLastLanguage,
+            onConfirm = if (last.needsReview) { { vm.confirmLast(); pickingEdition = false } } else null,
+            onPick = { vm.changeLastEdition(it); pickingEdition = false },
+            onDismiss = { pickingEdition = false },
+        )
+    } else if (pickingEdition) {
+        pickingEdition = false // se deshizo mientras tanto
+    }
     if (choosingDeck) {
         ScanDeckDialog(
             decks = ui.decks, current = ui.scanDeck?.id,
@@ -165,41 +194,86 @@ private fun ScanDeckDialog(
     )
 }
 
+/** Edición dudosa: naranja, como en la colección. */
+private val DOUBTFUL = Color(0xFFFFB74D)
+
+/**
+ * La última carta añadida: foto, edición, precio y, debajo, elegir otra edición, avisar de
+ * que está mal reconocida (correo con la foto) o deshacer. Si la edición es dudosa, el
+ * marco y el botón de la edición van en naranja. Al tocarla se abre su ficha.
+ */
 @Composable
 private fun LastAddedCard(
     added: AddedCard, currency: com.hernan.mtgscanner.data.Currency,
-    onUndo: () -> Unit, onReport: () -> Unit, onOpen: () -> Unit,
+    onEdition: () -> Unit, onReport: () -> Unit, onUndo: () -> Unit, onOpen: () -> Unit,
 ) {
     val p = added.printing
+    val doubtful = added.needsReview
     Surface(
         onClick = onOpen,
-        shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+        shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface,
+        border = if (doubtful) BorderStroke(2.dp, DOUBTFUL) else null,
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            CardThumb(p.smallImageUrl, 52.dp)
-            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                Text(p.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${p.setName} · #${p.collectorNumber} · ${added.lang.uppercase()}${if (added.foil) " · Foil" else ""}",
-                    style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (added.wished) {
-                    Text(stringResource(Res.string.was_on_wishlist), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary)
+        Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CardThumb(p.smallImageUrl, 84.dp)
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text(p.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("${p.setName} · #${p.collectorNumber}", style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("${added.lang.uppercase()}${if (added.foil) " · Foil" else ""}", style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (added.wished) {
+                        Text(stringResource(Res.string.was_on_wishlist), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary)
+                    }
                 }
-                if (added.needsReview) {
-                    Text(stringResource(Res.string.doubtful_edition), style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFFFB74D))
+                Text(formatPrice(p.prices.of(currency, added.foil), currency), style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold)
+            }
+            if (doubtful) {
+                Row(
+                    Modifier.padding(top = 10.dp).fillMaxWidth()
+                        .background(DOUBTFUL.copy(alpha = 0.18f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Default.Warning, null, Modifier.size(16.dp), tint = DOUBTFUL)
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(Res.string.doubtful_edition), style = MaterialTheme.typography.bodySmall, color = DOUBTFUL)
                 }
             }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(formatPrice(p.prices.of(currency, added.foil), currency), fontWeight = FontWeight.Bold)
-                Row {
-                    // Carta equivocada: correo con la foto del escaneo (ver reportWrongCard).
-                    TextButton(onClick = onReport) { Text(stringResource(Res.string.report_short)) }
-                    TextButton(onClick = onUndo) { Text(stringResource(Res.string.undo)) }
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val buttonPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
+                if (doubtful) {
+                    Button(
+                        onClick = onEdition, modifier = Modifier.weight(1.2f), contentPadding = buttonPadding,
+                        colors = ButtonDefaults.buttonColors(containerColor = DOUBTFUL, contentColor = Color.Black),
+                    ) { ActionLabel(Icons.Default.Edit, stringResource(Res.string.choose_edition)) }
+                } else {
+                    OutlinedButton(onClick = onEdition, modifier = Modifier.weight(1f), contentPadding = buttonPadding) {
+                        ActionLabel(Icons.Default.Edit, stringResource(Res.string.edition_short))
+                    }
+                }
+                // Carta equivocada: correo con la foto del escaneo (ver reportWrongCard).
+                OutlinedButton(onClick = onReport, modifier = Modifier.weight(1f), contentPadding = buttonPadding) {
+                    ActionLabel(Icons.Default.Email, stringResource(Res.string.report_short))
+                }
+                OutlinedButton(onClick = onUndo, modifier = Modifier.weight(1f), contentPadding = buttonPadding) {
+                    ActionLabel(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.undo))
                 }
             }
         }
     }
+}
+
+@Composable
+private fun ActionLabel(icon: ImageVector, text: String) {
+    Icon(icon, null, Modifier.size(18.dp))
+    Spacer(Modifier.width(4.dp))
+    Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
 }
 
 /** Marco con proporción de carta (63×88 mm): solo se lee el texto de dentro. */

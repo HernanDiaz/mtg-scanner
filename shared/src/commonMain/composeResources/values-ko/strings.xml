@@ -32,7 +32,7 @@
     <string name="torch">손전등</string>
     <string name="scan_deck_question">카드를 어느 덱에 넣을까요?</string>
     <string name="or_new_deck">또는 새 덱</string>
-    <string name="doubtful_edition">확장판이 불확실함: 컬렉션에서 확인하세요</string>
+    <string name="doubtful_edition">확장판이 불확실함: 확인하세요</string>
     <string name="undo">실행 취소</string>
 
     <!-- Colección: cabecera y filtros -->
@@ -299,7 +299,9 @@
     <string name="language_system">휴대폰 언어</string>
 
     <!-- Informar de una carta mal reconocida, sugerencias y quejas (ver Feedback.kt) -->
-    <string name="report_short">잘못됨?</string>
+    <string name="edition_short">확장판</string>
+    <string name="choose_edition">확장판 선택</string>
+    <string name="report_short">신고</string>
     <string name="report_wrong_card">잘못 인식되었나요? 신고하기</string>
     <string name="report_subject">잘못 인식된 카드: %1$s</string>
     <string name="report_body">실제로 어떤 카드인가요(이름, 판본, 언어)? 다른 정보도 도움이 됩니다:</string>

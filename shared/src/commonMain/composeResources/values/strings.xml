@@ -36,7 +36,7 @@
     <string name="torch">Flashlight</string>
     <string name="scan_deck_question">Which deck do the cards go to?</string>
     <string name="or_new_deck">Or a new deck</string>
-    <string name="doubtful_edition">Unsure edition: review it in Collection</string>
+    <string name="doubtful_edition">Unsure edition: check it</string>
     <string name="undo">Undo</string>
 
     <!-- Colección: cabecera y filtros -->
@@ -306,7 +306,9 @@
     <string name="language_system">Phone language</string>
 
     <!-- Informar de una carta mal reconocida, sugerencias y quejas (ver Feedback.kt) -->
-    <string name="report_short">Wrong card?</string>
+    <string name="edition_short">Edition</string>
+    <string name="choose_edition">Choose edition</string>
+    <string name="report_short">Report</string>
     <string name="report_wrong_card">Wrongly recognised? Report it</string>
     <string name="report_subject">Wrongly recognised card: %1$s</string>
     <string name="report_body">Which card is it really (name, edition and language)? Anything else that helps:</string>

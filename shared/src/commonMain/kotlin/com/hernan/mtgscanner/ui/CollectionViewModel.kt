@@ -20,6 +20,7 @@ import com.hernan.mtgscanner.data.PriceKind
 import com.hernan.mtgscanner.data.localDay
 import com.hernan.mtgscanner.data.nfkd
 import com.hernan.mtgscanner.data.nowMillis
+import com.hernan.mtgscanner.data.Catalog
 import com.hernan.mtgscanner.scan.ArtSignature
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -400,21 +401,8 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
         withContext(Dispatchers.IO) { runCatching { CardDetails.fetch(id) }.getOrNull() }
 
 
-    /**
-     * Ediciones posibles de una carta. Si se guardó la ilustración fotografiada,
-     * ordenadas por parecido (las del mismo dibujo primero); si no, de la más
-     * reciente a la más antigua.
-     */
-    suspend fun optionsFor(name: String, photoArt: ByteArray?): List<PrintingOption> = withContext(Dispatchers.Default) {
-        val catalog = app.catalog.await()
-        val printings = catalog.printingsOf(name)
-        val photo = photoArt?.let(ArtSignature::fromPacked) ?: return@withContext printings.map { PrintingOption(it, null) }
-        val byArt = HashMap<Int, Double>()
-        printings.map { p ->
-            val sim = p.artId?.let { id -> byArt.getOrPut(id) { catalog.art(id)?.let(photo::similarity) ?: -1.0 } }
-            PrintingOption(p, sim?.takeIf { it >= 0 })
-        }.sortedByDescending { it.similarity ?: -1.0 }
-    }
+    suspend fun optionsFor(name: String, photoArt: ByteArray?): List<PrintingOption> =
+        printingOptions(app.catalog.await(), name, photoArt)
 
     // ------------------------------------------------------------------ exportar
 
@@ -592,4 +580,19 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
         const val MAX_IMPORT_BYTES = 20 * 1024 * 1024
         const val MOVERS = 10
     }
+}
+
+/**
+ * Ediciones posibles de una carta. Si se guardó la ilustración fotografiada,
+ * ordenadas por parecido (las del mismo dibujo primero); si no, de la más
+ * reciente a la más antigua.
+ */
+suspend fun printingOptions(catalog: Catalog, name: String, photoArt: ByteArray?): List<PrintingOption> = withContext(Dispatchers.Default) {
+    val printings = catalog.printingsOf(name)
+    val photo = photoArt?.let(ArtSignature::fromPacked) ?: return@withContext printings.map { PrintingOption(it, null) }
+    val byArt = HashMap<Int, Double>()
+    printings.map { p ->
+        val sim = p.artId?.let { id -> byArt.getOrPut(id) { catalog.art(id)?.let(photo::similarity) ?: -1.0 } }
+        PrintingOption(p, sim?.takeIf { it >= 0 })
+    }.sortedByDescending { it.similarity ?: -1.0 }
 }

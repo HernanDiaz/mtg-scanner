@@ -31,6 +31,8 @@ data class AddedCard(
     val lang: String,
     /** Estaba en la lista de deseos (y se ha restado de ella). */
     val wished: Boolean = false,
+    /** Ilustración fotografiada (empaquetada), para ordenar las ediciones por parecido. */
+    val art: ByteArray? = null,
 )
 
 data class ScannerUi(
@@ -179,15 +181,16 @@ class ScannerViewModel(private val app: AppServices) : ViewModel() {
         val foil = (_ui.value.foil && printing.hasFoil) || !printing.hasNonfoil
         val needsReview = !accepted.exact
         scanFeedback(needsReview)
+        val art = accepted.photoArt?.toPacked()
         viewModelScope.launch(Dispatchers.IO) {
             val id = store.add(printing, foil, settings.defaultCondition.value, needsReview, accepted.lang,
-                accepted.photoArt?.toPacked(), deckId = _ui.value.scanDeck?.id)
+                art, deckId = _ui.value.scanDeck?.id)
             if (keepPhoto) runCatching { app.cardPhotos?.save(id, photo) }
             if (testing) savePhoto(photo, id, accepted)
             // Mismo tamaño y calidad que las fotos de las cartas (ver CardPhotos).
             lastPhoto = runCatching { id to photo.jpeg(1280, 85) }.getOrNull()
             val wished = store.fulfillWish(printing.name)
-            _ui.update { it.copy(lastAdded = AddedCard(id, printing, foil, needsReview, accepted.lang, wished)) }
+            _ui.update { it.copy(lastAdded = AddedCard(id, printing, foil, needsReview, accepted.lang, wished, art)) }
         }
     }
 
@@ -209,6 +212,26 @@ class ScannerViewModel(private val app: AppServices) : ViewModel() {
         val last = _ui.value.lastAdded ?: return
         val photo = lastPhoto?.takeIf { it.first == last.entryId }?.second
         viewModelScope.launch { reportWrongCard(app.files, last.printing, last.lang, last.needsReview, photo) }
+    }
+
+    // ------------------------------------------------------------------ corregir la última
+
+    /** Ediciones de la última carta, las más parecidas a la foto primero. */
+    suspend fun editionOptions(added: AddedCard): List<PrintingOption> =
+        printingOptions(app.catalog.await(), added.printing.name, added.art)
+
+    /** Otra edición para la última carta (solo esa copia); queda revisada. */
+    fun changeLastEdition(p: CardPrinting) = updateLast({ it.copy(printing = p, needsReview = false) }) { store.reassignEntry(it, p) }
+
+    /** La edición sugerida de la última carta es la buena. */
+    fun confirmLast() = updateLast({ it.copy(needsReview = false) }) { store.confirmEntry(it) }
+
+    fun setLastLanguage(lang: String) = updateLast({ it.copy(lang = lang) }) { store.setEntryLanguage(it, lang) }
+
+    private fun updateLast(change: (AddedCard) -> AddedCard, save: (Long) -> Unit) {
+        val last = _ui.value.lastAdded ?: return
+        _ui.update { ui -> ui.copy(lastAdded = ui.lastAdded?.let { if (it.entryId == last.entryId) change(it) else it }) }
+        viewModelScope.launch(Dispatchers.IO) { save(last.entryId) }
     }
 
     fun toggleFoil() = _ui.update { it.copy(foil = !it.foil) }

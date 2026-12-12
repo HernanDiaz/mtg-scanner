@@ -32,7 +32,7 @@
     <string name="torch">手电筒</string>
     <string name="scan_deck_question">把牌放进哪副套牌？</string>
     <string name="or_new_deck">或新建套牌</string>
-    <string name="doubtful_edition">系列不确定：请在收藏中检查</string>
+    <string name="doubtful_edition">系列不确定：请检查</string>
     <string name="undo">撤销</string>
 
     <!-- Colección: cabecera y filtros -->
@@ -299,7 +299,9 @@
     <string name="language_system">手机语言</string>
 
     <!-- Informar de una carta mal reconocida, sugerencias y quejas (ver Feedback.kt) -->
-    <string name="report_short">识别错误?</string>
+    <string name="edition_short">系列</string>
+    <string name="choose_edition">选择系列</string>
+    <string name="report_short">报告</string>
     <string name="report_wrong_card">识别错误?告诉我们</string>
     <string name="report_subject">识别错误的卡牌:%1$s</string>
     <string name="report_body">这张卡实际是哪张(名称、版本和语言)?其他任何信息都有帮助:</string>

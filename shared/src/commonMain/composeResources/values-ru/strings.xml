@@ -38,7 +38,7 @@
     <string name="torch">Фонарик</string>
     <string name="scan_deck_question">В какую колоду добавлять карты?</string>
     <string name="or_new_deck">или новая колода</string>
-    <string name="doubtful_edition">Выпуск под вопросом: проверьте в коллекции</string>
+    <string name="doubtful_edition">Выпуск под вопросом: проверьте</string>
     <string name="undo">Отменить</string>
 
     <!-- Colección: cabecera y filtros -->
@@ -314,7 +314,9 @@
     <string name="language_system">Язык телефона</string>
 
     <!-- Informar de una carta mal reconocida, sugerencias y quejas (ver Feedback.kt) -->
-    <string name="report_short">Ошибка?</string>
+    <string name="edition_short">Выпуск</string>
+    <string name="choose_edition">Выбрать выпуск</string>
+    <string name="report_short">Сообщить</string>
     <string name="report_wrong_card">Распознана неверно? Сообщите</string>
     <string name="report_subject">Неверно распознанная карта: %1$s</string>
     <string name="report_body">Какая это карта на самом деле (название, выпуск и язык)? Любые подробности помогут:</string>
