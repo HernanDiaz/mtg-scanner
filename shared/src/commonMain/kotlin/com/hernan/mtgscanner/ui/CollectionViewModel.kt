@@ -1,5 +1,6 @@
 package com.hernan.mtgscanner.ui
 
+import org.jetbrains.compose.resources.getPluralString
 import com.hernan.mtgscanner.data.CardmarketGuide
 import com.hernan.mtgscanner.data.CollectionGroup
 import androidx.compose.runtime.Composable
@@ -213,7 +214,7 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
         // Precios del día: si los más antiguos tienen más de 24 h, se actualizan solos.
         viewModelScope.launch {
             val oldest = withContext(Dispatchers.IO) { store.oldestPriceUpdate() }
-            if (oldest != null && nowMillis() - oldest > DAY_MS) updatePrices()
+            if (oldest != null && nowMillis() - oldest > DAY_MS) updatePrices(quiet = true)
         }
     }
 
@@ -255,7 +256,7 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
     fun setForTradeMany(groups: Collection<CollectionGroup>, forTrade: Boolean) {
         viewModelScope.launch {
             withContext(Dispatchers.IO) { store.setForTradeMany(groups, forTrade) }
-            showMessage(getString(if (forTrade) Res.string.marked_for_trade else Res.string.unmarked_for_trade, groups.sumOf { it.quantity }))
+            groups.sumOf { it.quantity }.let { n -> showMessage(getPluralString(if (forTrade) Res.plurals.marked_for_trade else Res.plurals.unmarked_for_trade, n, n)) }
         }
     }
     fun setSort(s: CollectionStore.Sort) { sort.value = s }
@@ -307,7 +308,7 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
                     // Con los precios nuevos, las alertas de precio (se ven en la pestaña Valor).
                     val alerts = withContext(Dispatchers.IO) { runCatching { PriceAlerts.check(store, settings) }.getOrDefault(emptyList()) }
                     when {
-                        alerts.isNotEmpty() -> getString(Res.string.alerts_found, alerts.size)
+                        alerts.isNotEmpty() -> getPluralString(Res.plurals.alerts_found, alerts.size, alerts.size)
                         quiet -> null
                         else -> getString(Res.string.prices_updated, it)
                     }

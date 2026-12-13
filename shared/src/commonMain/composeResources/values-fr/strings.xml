@@ -367,28 +367,43 @@
     <string name="sets_search">Chercher une édition : nom ou code</string>
     <string name="sets_hint">Éditions dont tu as des cartes, les plus récentes d'abord. Touche-en une pour voir les cartes qui te manquent.</string>
     <string name="sets_none">Tu n'as pas encore de cartes. Cherche une édition ci-dessus pour voir ses cartes.</string>
-    <string name="set_progress">%1$d / %2$d · %3$d %</string>
+    <string name="set_progress">%1$d / %2$d · %3$s %</string>
     <string name="set_extras">+%1$d en plus</string>
     <string name="set_extra_card">variante</string>
-    <string name="set_missing_cost">Il te manque %1$d cartes · %2$s</string>
+    <plurals name="set_missing_cost">
+        <item quantity="one">Il te manque %1$d carte · %2$s</item>
+        <item quantity="other">Il te manque %1$d cartes · %2$s</item>
+    </plurals>
     <string name="set_filter_all">Toutes</string>
     <string name="set_filter_missing">Manquantes</string>
     <string name="set_filter_owned">Je les ai</string>
     <string name="set_missing_share">Manquantes de %1$s</string>
     <string name="share_list">Partager la liste</string>
-    <string name="set_wish_confirm">Ajouter à la liste de souhaits les %1$d cartes qui te manquent de %2$s ?</string>
+    <plurals name="set_wish_confirm">
+        <item quantity="one">Ajouter à la liste de souhaits la carte qui te manque de %2$s ?</item>
+        <item quantity="other">Ajouter à la liste de souhaits les %1$d cartes qui te manquent de %2$s ?</item>
+    </plurals>
     <string name="sets_card_title">Éditions</string>
     <string name="sets_see_all">Voir toutes les éditions</string>
     <string name="for_trade">À échanger</string>
     <string name="not_for_trade">Plus à échanger</string>
     <string name="n_for_trade">%1$d à échanger</string>
-    <string name="marked_for_trade">%1$d cartes marquées à échanger</string>
-    <string name="unmarked_for_trade">%1$d cartes ne sont plus à échanger</string>
+    <plurals name="marked_for_trade">
+        <item quantity="one">%1$d carte marquée à échanger</item>
+        <item quantity="other">%1$d cartes marquées à échanger</item>
+    </plurals>
+    <plurals name="unmarked_for_trade">
+        <item quantity="one">%1$d carte n'est plus à échanger</item>
+        <item quantity="other">%1$d cartes ne sont plus à échanger</item>
+    </plurals>
     <string name="share_trade_list">Partager la liste d'échange</string>
     <string name="no_trade_cards">Aucune carte à échanger. Marque-les dans les exemplaires de chaque carte, ou sélectionnes-en plusieurs (appui long) et touche À échanger.</string>
     <string name="paid_per_card">Prix payé par carte</string>
     <string name="paid_line">Payée %1$s l'unité</string>
-    <string name="paid_summary">Payé %1$s · valent %2$s aujourd'hui (%3$d cartes avec prix d'achat)</string>
+    <plurals name="paid_summary">
+        <item quantity="one">Payé %1$s · vaut %2$s aujourd'hui (%3$d carte avec prix d'achat)</item>
+        <item quantity="other">Payé %1$s · valent %2$s aujourd'hui (%3$d cartes avec prix d'achat)</item>
+    </plurals>
     <string name="gain_line">Gain : %1$s (%2$s %)</string>
     <string name="paid_hint">Note ce que tu as payé dans les exemplaires de chaque carte (Prix payé) pour voir ici ce que tu gagnes ou perds.</string>
     <string name="alert_target">%1$s : %2$s (ton objectif : %3$s)</string>
@@ -398,7 +413,10 @@
     <string name="alert_title_many">%1$d alertes de prix</string>
     <string name="alert_channel">Alertes de prix</string>
     <string name="alerts_menu">Alertes de prix</string>
-    <string name="alerts_found">%1$d alertes de prix : voir dans Valeur</string>
+    <plurals name="alerts_found">
+        <item quantity="one">%1$d alerte de prix : voir dans Valeur</item>
+        <item quantity="other">%1$d alertes de prix : voir dans Valeur</item>
+    </plurals>
     <string name="alerts_recent">Alertes de prix</string>
     <string name="mover_alerts_label">Gros changements dans ma collection</string>
     <string name="mover_alerts_explain">Me prévenir quand une carte de ma collection monte ou baisse de plus de %1$d % en une semaine (et d'au moins 1 €/$).</string>
@@ -420,15 +438,20 @@
     <string name="decklist_paste_replaces">Elle remplace la liste actuelle.</string>
     <string name="decklist_not_found">Introuvables (%1$d) : %2$s</string>
     <string name="decklist_save_anyway">Enregistrer le reste</string>
-    <string name="decklist_counts">%1$d cartes</string>
     <string name="decklist_side_count">réserve %1$d</string>
     <string name="decklist_complete">Tu as toutes les cartes</string>
-    <string name="decklist_status">Tu as %1$d sur %2$d · %3$d manquantes</string>
+    <plurals name="decklist_status">
+        <item quantity="one">Tu as %1$d sur %2$d · %3$d manquante</item>
+        <item quantity="other">Tu as %1$d sur %2$d · %3$d manquantes</item>
+    </plurals>
     <string name="decklist_missing_cost">≈ %1$s</string>
     <string name="decklist_curve">Courbe de mana</string>
     <string name="decklist_average">moyenne %1$s</string>
     <string name="decklist_elsewhere">%1$d dans ta collection</string>
-    <string name="decklist_missing">%1$d manquantes</string>
+    <plurals name="decklist_missing">
+        <item quantity="one">%1$d manquante</item>
+        <item quantity="other">%1$d manquantes</item>
+    </plurals>
     <string name="decklist_in_deck">Dans le deck</string>
     <string name="decklist_remove">Retirer de la liste</string>
     <string name="decklist_search">Nom de la carte</string>
@@ -450,7 +473,10 @@
     <string name="save_as_deck">Enregistrer comme deck</string>
     <string name="saved_as_deck">Enregistré : %1$s</string>
     <string name="save_as_deck_help">Un nouveau deck est créé avec cette liste ; ouvre-le dans Collection → Liste du deck pour voir ce que tu as et ce qui manque.</string>
-    <string name="decklist_to_move">%1$d sont ailleurs dans ta collection, pas dans ce deck</string>
+    <plurals name="decklist_to_move">
+        <item quantity="one">%1$d est ailleurs dans ta collection, pas dans ce deck</item>
+        <item quantity="other">%1$d sont ailleurs dans ta collection, pas dans ce deck</item>
+    </plurals>
     <string name="drive_title">Synchronisation Google Drive</string>
     <string name="drive_explain">Garde ta collection dans ton Google Drive et utilise-la sur plusieurs téléphones (Android et iPhone) : cartes, decks et leurs listes, souhaits, historique de valeur et alertes. La synchronisation a lieu à l'ouverture et à la sortie de l'application.</string>
     <string name="drive_privacy">La copie est placée dans un dossier caché de ton Drive que seule cette application voit ; l'application ne voit pas tes autres fichiers. Les photos des cartes et les prix ne sont pas copiés. Toi seul y as accès : le développeur ne reçoit pas tes données.</string>

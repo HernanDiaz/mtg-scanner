@@ -367,28 +367,43 @@
     <string name="sets_search">Beliebige Edition suchen: Name oder Code</string>
     <string name="sets_hint">Editionen, von denen du Karten hast, die neuesten zuerst. Tippe auf eine, um zu sehen, welche Karten dir fehlen.</string>
     <string name="sets_none">Du hast noch keine Karten. Suche oben eine Edition, um ihre Karten zu sehen.</string>
-    <string name="set_progress">%1$d / %2$d · %3$d %</string>
+    <string name="set_progress">%1$d / %2$d · %3$s %</string>
     <string name="set_extras">+%1$d extra</string>
     <string name="set_extra_card">Variante</string>
-    <string name="set_missing_cost">Dir fehlen %1$d Karten · %2$s</string>
+    <plurals name="set_missing_cost">
+        <item quantity="one">Dir fehlt %1$d Karte · %2$s</item>
+        <item quantity="other">Dir fehlen %1$d Karten · %2$s</item>
+    </plurals>
     <string name="set_filter_all">Alle</string>
     <string name="set_filter_missing">Fehlen</string>
     <string name="set_filter_owned">Habe ich</string>
     <string name="set_missing_share">Fehlende aus %1$s</string>
     <string name="share_list">Liste teilen</string>
-    <string name="set_wish_confirm">Die %1$d Karten, die dir aus %2$s fehlen, zur Wunschliste hinzufügen?</string>
+    <plurals name="set_wish_confirm">
+        <item quantity="one">Die Karte, die dir aus %2$s fehlt, zur Wunschliste hinzufügen?</item>
+        <item quantity="other">Die %1$d Karten, die dir aus %2$s fehlen, zur Wunschliste hinzufügen?</item>
+    </plurals>
     <string name="sets_card_title">Editionen</string>
     <string name="sets_see_all">Alle Editionen ansehen</string>
     <string name="for_trade">Zum Tauschen</string>
     <string name="not_for_trade">Nicht tauschen</string>
     <string name="n_for_trade">%1$d zum Tauschen</string>
-    <string name="marked_for_trade">%1$d Karten zum Tauschen markiert</string>
-    <string name="unmarked_for_trade">%1$d Karten nicht mehr zum Tauschen</string>
+    <plurals name="marked_for_trade">
+        <item quantity="one">%1$d Karte zum Tauschen markiert</item>
+        <item quantity="other">%1$d Karten zum Tauschen markiert</item>
+    </plurals>
+    <plurals name="unmarked_for_trade">
+        <item quantity="one">%1$d Karte nicht mehr zum Tauschen</item>
+        <item quantity="other">%1$d Karten nicht mehr zum Tauschen</item>
+    </plurals>
     <string name="share_trade_list">Tauschliste teilen</string>
     <string name="no_trade_cards">Noch keine Karten zum Tauschen. Markiere sie in den Exemplaren jeder Karte oder wähle mehrere aus (lange drücken) und tippe auf Zum Tauschen.</string>
     <string name="paid_per_card">Bezahlter Preis pro Karte</string>
     <string name="paid_line">Bezahlt: %1$s pro Stück</string>
-    <string name="paid_summary">Bezahlt %1$s · jetzt %2$s wert (%3$d Karten mit Kaufpreis)</string>
+    <plurals name="paid_summary">
+        <item quantity="one">Bezahlt %1$s · jetzt %2$s wert (%3$d Karte mit Kaufpreis)</item>
+        <item quantity="other">Bezahlt %1$s · jetzt %2$s wert (%3$d Karten mit Kaufpreis)</item>
+    </plurals>
     <string name="gain_line">Gewinn: %1$s (%2$s %)</string>
     <string name="paid_hint">Trage in den Exemplaren jeder Karte ein, was du bezahlt hast (Bezahlter Preis), um hier Gewinn oder Verlust zu sehen.</string>
     <string name="alert_target">%1$s: %2$s (dein Zielpreis: %3$s)</string>
@@ -398,7 +413,10 @@
     <string name="alert_title_many">%1$d Preisalarme</string>
     <string name="alert_channel">Preisalarme</string>
     <string name="alerts_menu">Preisalarme</string>
-    <string name="alerts_found">%1$d Preisalarme: siehe Wert</string>
+    <plurals name="alerts_found">
+        <item quantity="one">%1$d Preisalarm: siehe Wert</item>
+        <item quantity="other">%1$d Preisalarme: siehe Wert</item>
+    </plurals>
     <string name="alerts_recent">Preisalarme</string>
     <string name="mover_alerts_label">Große Änderungen in meiner Sammlung</string>
     <string name="mover_alerts_explain">Benachrichtige mich, wenn eine Karte meiner Sammlung in einer Woche um mehr als %1$d % steigt oder fällt (und mindestens 1 €/$).</string>
@@ -420,15 +438,20 @@
     <string name="decklist_paste_replaces">Sie ersetzt die aktuelle Liste.</string>
     <string name="decklist_not_found">Nicht gefunden (%1$d): %2$s</string>
     <string name="decklist_save_anyway">Rest speichern</string>
-    <string name="decklist_counts">%1$d Karten</string>
     <string name="decklist_side_count">Sideboard %1$d</string>
     <string name="decklist_complete">Du hast alle Karten</string>
-    <string name="decklist_status">Du hast %1$d von %2$d · %3$d fehlen</string>
+    <plurals name="decklist_status">
+        <item quantity="one">Du hast %1$d von %2$d · %3$d fehlt</item>
+        <item quantity="other">Du hast %1$d von %2$d · %3$d fehlen</item>
+    </plurals>
     <string name="decklist_missing_cost">≈ %1$s</string>
     <string name="decklist_curve">Manakurve</string>
     <string name="decklist_average">Durchschnitt %1$s</string>
     <string name="decklist_elsewhere">%1$d in deiner Sammlung</string>
-    <string name="decklist_missing">%1$d fehlen</string>
+    <plurals name="decklist_missing">
+        <item quantity="one">%1$d fehlt</item>
+        <item quantity="other">%1$d fehlen</item>
+    </plurals>
     <string name="decklist_in_deck">Im Deck</string>
     <string name="decklist_remove">Aus der Liste entfernen</string>
     <string name="decklist_search">Kartenname</string>
@@ -450,7 +473,10 @@
     <string name="save_as_deck">Als Deck speichern</string>
     <string name="saved_as_deck">Gespeichert: %1$s</string>
     <string name="save_as_deck_help">Ein neues Deck mit dieser Liste wird erstellt; öffne es unter Sammlung → Deckliste, um zu sehen, was du hast und was fehlt.</string>
-    <string name="decklist_to_move">%1$d liegen anderswo in deiner Sammlung, nicht in diesem Deck</string>
+    <plurals name="decklist_to_move">
+        <item quantity="one">%1$d liegt anderswo in deiner Sammlung, nicht in diesem Deck</item>
+        <item quantity="other">%1$d liegen anderswo in deiner Sammlung, nicht in diesem Deck</item>
+    </plurals>
     <string name="drive_title">Google-Drive-Synchronisierung</string>
     <string name="drive_explain">Speichere deine Sammlung in deinem Google Drive und nutze sie auf mehreren Handys (Android und iPhone): Karten, Decks und ihre Listen, Wunschliste, Wertverlauf und Alarme. Synchronisiert wird beim Öffnen und Verlassen der App.</string>
     <string name="drive_privacy">Die Kopie liegt in einem versteckten Ordner deines Drive, den nur diese App sieht; die App sieht deine anderen Dateien nicht. Kartenfotos und Preise werden nicht kopiert. Nur du hast Zugriff: der Entwickler erhält deine Daten nicht.</string>

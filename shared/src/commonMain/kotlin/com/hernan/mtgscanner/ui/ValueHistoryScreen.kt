@@ -1,5 +1,6 @@
 package com.hernan.mtgscanner.ui
 
+import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
@@ -100,7 +101,7 @@ fun ValueScreen(
                 LaunchedEffect(ui.groups, currency, ui.priceKind) { whole = vm.wholeSummary() }
                 whole?.takeIf { it.paidCards > 0 }?.let { w ->
                     val pct = if (w.paid > 0) (w.gain / w.paid * 100).toInt() else 0
-                    Text(stringResource(Res.string.paid_summary, formatPrice(w.paid, currency), formatPrice(w.paidValue, currency), w.paidCards),
+                    Text(pluralStringResource(Res.plurals.paid_summary, w.paidCards, formatPrice(w.paid, currency), formatPrice(w.paidValue, currency), w.paidCards),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp))
                     Text(stringResource(Res.string.gain_line, signedPrice(w.gain, currency), (if (pct >= 0) "+" else "") + pct),

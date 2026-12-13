@@ -1,5 +1,6 @@
 package com.hernan.mtgscanner.ui
 
+import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
@@ -68,7 +70,7 @@ internal fun SetProgressRow(p: SetCompletion.Progress, onClick: (() -> Unit)?) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp))
         }
         Text(
-            stringResource(Res.string.set_progress, p.owned, p.total, p.percent) +
+            stringResource(Res.string.set_progress, p.owned, p.total, if (p.owned > 0 && p.percent == 0) "<1" else p.percent.toString()) +
                 " · " + p.code.uppercase() + (p.releasedAt?.take(4)?.let { " · $it" } ?: "") +
                 (if (p.extras > 0) " · " + stringResource(Res.string.set_extras, p.extras) else ""),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -149,6 +151,7 @@ private fun ColumnScope.SetDetail(vm: CollectionViewModel, set: SetCompletion.Pr
     var added by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(set.code) { cards = vm.setCards(set.code) }
+    var wished by remember { mutableStateOf(emptySet<String>()) }
     Header(set.name, onBack = onBack)
     val all = cards
     if (all == null) {
@@ -160,7 +163,7 @@ private fun ColumnScope.SetDetail(vm: CollectionViewModel, set: SetCompletion.Pr
     Column(Modifier.padding(horizontal = 16.dp)) {
         SetProgressRow(set.copy(owned = all.count { it.main && it.copies > 0 }), onClick = null)
         if (missing.isNotEmpty()) {
-            Text(stringResource(Res.string.set_missing_cost, missing.size, formatPrice(missingCost, currency)),
+            Text(pluralStringResource(Res.plurals.set_missing_cost, missing.size, missing.size, formatPrice(missingCost, currency)),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
         }
         Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -181,7 +184,11 @@ private fun ColumnScope.SetDetail(vm: CollectionViewModel, set: SetCompletion.Pr
         SetFilter.OWNED -> all.filter { it.copies > 0 }
     }
     LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
-        items(shown, key = { it.printing.id }) { c -> SetCardRow(c, currency) }
+        items(shown, key = { it.printing.id }) { c ->
+            SetCardRow(c, currency, wished = c.printing.id in wished, onWish = {
+                vm.addToWishlist(listOf(c.printing)); wished = wished + c.printing.id
+            })
+        }
     }
     if (missing.isNotEmpty()) {
         FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -203,7 +210,7 @@ private fun ColumnScope.SetDetail(vm: CollectionViewModel, set: SetCompletion.Pr
         AlertDialog(
             onDismissRequest = { confirmWish = false },
             title = { Text(stringResource(Res.string.add_missing_to_wishlist)) },
-            text = { Text(stringResource(Res.string.set_wish_confirm, missing.size, set.name)) },
+            text = { Text(pluralStringResource(Res.plurals.set_wish_confirm, missing.size, missing.size, set.name)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmWish = false; added = true
@@ -216,11 +223,11 @@ private fun ColumnScope.SetDetail(vm: CollectionViewModel, set: SetCompletion.Pr
 }
 
 @Composable
-private fun SetCardRow(c: SetCompletion.Card, currency: Currency) {
+private fun SetCardRow(c: SetCompletion.Card, currency: Currency, wished: Boolean, onWish: () -> Unit) {
     val have = c.copies > 0
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("#" + c.printing.collectorNumber, Modifier.width(56.dp), style = MaterialTheme.typography.bodySmall, color = dim)
+        Text("#" + c.printing.collectorNumber, Modifier.width(48.dp), style = MaterialTheme.typography.bodySmall, color = dim)
         Column(Modifier.weight(1f)) {
             Text(c.printing.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 fontWeight = if (have) FontWeight.Bold else null, color = if (have) MaterialTheme.colorScheme.onSurface else dim)
@@ -229,8 +236,13 @@ private fun SetCardRow(c: SetCompletion.Card, currency: Currency) {
         }
         Text(formatPrice(c.printing.prices.of(currency, foil = false), currency), style = MaterialTheme.typography.bodySmall,
             color = dim, modifier = Modifier.padding(horizontal = 8.dp))
-        if (have) Text("×${c.copies}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-        else Text("—", color = dim)
+        if (have) Text("×${c.copies}", Modifier.width(40.dp), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        else IconButton(onClick = onWish, enabled = !wished, modifier = Modifier.size(40.dp)) {
+            Icon(if (wished) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                if (wished) stringResource(Res.string.added_to_wishlist, c.printing.name) else stringResource(Res.string.add_to_wishlist), Modifier.size(20.dp),
+                tint = if (wished) MaterialTheme.colorScheme.primary else dim)
+        }
     }
 }
 

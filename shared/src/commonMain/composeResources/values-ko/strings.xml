@@ -362,28 +362,38 @@
     <string name="sets_search">세트 검색: 이름 또는 코드</string>
     <string name="sets_hint">카드를 가진 세트(최신순). 누르면 없는 카드를 볼 수 있습니다.</string>
     <string name="sets_none">아직 카드가 없습니다. 위에서 세트를 검색하면 카드를 볼 수 있습니다.</string>
-    <string name="set_progress">%1$d / %2$d · %3$d %</string>
+    <string name="set_progress">%1$d / %2$d · %3$s %</string>
     <string name="set_extras">+%1$d 추가</string>
     <string name="set_extra_card">변형</string>
-    <string name="set_missing_cost">없는 카드 %1$d장 · %2$s</string>
+    <plurals name="set_missing_cost">
+        <item quantity="other">없는 카드 %1$d장 · %2$s</item>
+    </plurals>
     <string name="set_filter_all">전체</string>
     <string name="set_filter_missing">없는 카드</string>
     <string name="set_filter_owned">보유</string>
     <string name="set_missing_share">%1$s 없는 카드</string>
     <string name="share_list">목록 공유</string>
-    <string name="set_wish_confirm">%2$s에서 없는 카드 %1$d장을 위시리스트에 추가할까요?</string>
+    <plurals name="set_wish_confirm">
+        <item quantity="other">%2$s에서 없는 카드 %1$d장을 위시리스트에 추가할까요?</item>
+    </plurals>
     <string name="sets_card_title">세트</string>
     <string name="sets_see_all">모든 세트 보기</string>
     <string name="for_trade">교환용</string>
     <string name="not_for_trade">교환 해제</string>
     <string name="n_for_trade">%1$d장 교환용</string>
-    <string name="marked_for_trade">%1$d장을 교환용으로 표시했습니다</string>
-    <string name="unmarked_for_trade">%1$d장을 교환용에서 해제했습니다</string>
+    <plurals name="marked_for_trade">
+        <item quantity="other">%1$d장을 교환용으로 표시했습니다</item>
+    </plurals>
+    <plurals name="unmarked_for_trade">
+        <item quantity="other">%1$d장을 교환용에서 해제했습니다</item>
+    </plurals>
     <string name="share_trade_list">교환 목록 공유</string>
     <string name="no_trade_cards">교환용 카드가 아직 없습니다. 각 카드의 사본에서 표시하거나, 길게 눌러 여러 장을 고른 뒤 교환용을 누르세요.</string>
     <string name="paid_per_card">장당 구매 가격</string>
     <string name="paid_line">장당 %1$s에 구매</string>
-    <string name="paid_summary">구매 %1$s · 현재 %2$s (구매 가격이 있는 카드 %3$d장)</string>
+    <plurals name="paid_summary">
+        <item quantity="other">구매 %1$s · 현재 %2$s (구매 가격이 있는 카드 %3$d장)</item>
+    </plurals>
     <string name="gain_line">손익: %1$s (%2$s %)</string>
     <string name="paid_hint">각 카드의 사본에서 구매 가격을 입력하면 여기에서 손익을 볼 수 있습니다.</string>
     <string name="alert_target">%1$s: %2$s (목표: %3$s)</string>
@@ -393,7 +403,9 @@
     <string name="alert_title_many">가격 알림 %1$d개</string>
     <string name="alert_channel">가격 알림</string>
     <string name="alerts_menu">가격 알림</string>
-    <string name="alerts_found">가격 알림 %1$d개: 가치에서 확인</string>
+    <plurals name="alerts_found">
+        <item quantity="other">가격 알림 %1$d개: 가치에서 확인</item>
+    </plurals>
     <string name="alerts_recent">가격 알림</string>
     <string name="mover_alerts_label">내 컬렉션의 큰 변동</string>
     <string name="mover_alerts_explain">컬렉션의 카드가 일주일에 %1$d % 이상(최소 1 €/$) 오르거나 내리면 알려 줍니다.</string>
@@ -415,15 +427,18 @@
     <string name="decklist_paste_replaces">현재 리스트를 대체합니다.</string>
     <string name="decklist_not_found">찾을 수 없음 (%1$d): %2$s</string>
     <string name="decklist_save_anyway">나머지 저장</string>
-    <string name="decklist_counts">%1$d장</string>
     <string name="decklist_side_count">사이드 %1$d</string>
     <string name="decklist_complete">모든 카드를 보유하고 있습니다</string>
-    <string name="decklist_status">%2$d장 중 %1$d장 보유 · %3$d장 부족</string>
+    <plurals name="decklist_status">
+        <item quantity="other">%2$d장 중 %1$d장 보유 · %3$d장 부족</item>
+    </plurals>
     <string name="decklist_missing_cost">≈ %1$s</string>
     <string name="decklist_curve">마나 커브</string>
     <string name="decklist_average">평균 %1$s</string>
     <string name="decklist_elsewhere">컬렉션에 %1$d장</string>
-    <string name="decklist_missing">%1$d장 부족</string>
+    <plurals name="decklist_missing">
+        <item quantity="other">%1$d장 부족</item>
+    </plurals>
     <string name="decklist_in_deck">덱에 있음</string>
     <string name="decklist_remove">리스트에서 제거</string>
     <string name="decklist_search">카드 이름</string>
@@ -445,7 +460,9 @@
     <string name="save_as_deck">덱으로 저장</string>
     <string name="saved_as_deck">저장됨: %1$s</string>
     <string name="save_as_deck_help">이 리스트로 새 덱이 만들어집니다. 컬렉션 → 덱 리스트에서 보유한 카드와 부족한 카드를 확인하세요.</string>
-    <string name="decklist_to_move">%1$d장은 이 덱이 아닌 컬렉션의 다른 곳에 있습니다</string>
+    <plurals name="decklist_to_move">
+        <item quantity="other">%1$d장은 이 덱이 아닌 컬렉션의 다른 곳에 있습니다</item>
+    </plurals>
     <string name="drive_title">Google 드라이브 동기화</string>
     <string name="drive_explain">컬렉션을 Google 드라이브에 보관하고 여러 휴대폰(Android, iPhone)에서 사용하세요. 카드, 덱과 리스트, 위시리스트, 가치 기록, 알림이 포함됩니다. 앱을 열고 나갈 때 동기화됩니다.</string>
     <string name="drive_privacy">복사본은 이 앱만 볼 수 있는 드라이브의 숨겨진 폴더에 저장되며, 앱은 다른 파일을 볼 수 없습니다. 카드 사진과 가격은 복사되지 않습니다. 본인만 접근할 수 있으며 개발자는 데이터를 받지 않습니다.</string>

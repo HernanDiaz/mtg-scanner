@@ -1,5 +1,6 @@
 package com.hernan.mtgscanner.ui
 
+import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -230,19 +231,19 @@ private fun ColumnScope.DeckListContent(
     LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp)) {
         item {
             Text(
-                stringResource(Res.string.decklist_counts, played.sumOf { it.quantity }) +
+                played.sumOf { it.quantity }.let { n -> pluralStringResource(Res.plurals.cards, n, n) } +
                     (if (side.isNotEmpty()) " · " + stringResource(Res.string.decklist_side_count, side.sumOf { it.quantity }) else ""),
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
             )
             Text(
                 if (missing == 0) stringResource(Res.string.decklist_complete)
-                else stringResource(Res.string.decklist_status, wanted - missing, wanted, missing) +
+                else pluralStringResource(Res.plurals.decklist_status, missing, wanted - missing, wanted, missing) +
                     (missingCost?.let { " · " + stringResource(Res.string.decklist_missing_cost, formatPrice(it, currency)) } ?: ""),
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (missing == 0) GAIN_COLOR else MaterialTheme.colorScheme.onSurface,
             )
             val elsewhere = lines.sumOf { it.elsewhere }
-            if (elsewhere > 0) Text(stringResource(Res.string.decklist_to_move, elsewhere), style = MaterialTheme.typography.bodySmall,
+            if (elsewhere > 0) Text(pluralStringResource(Res.plurals.decklist_to_move, elsewhere, elsewhere), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.tertiary)
             Text(
                 if (legal.isEmpty()) stringResource(Res.string.deck_legal_none)
@@ -328,8 +329,8 @@ private fun DeckLineRow(l: DeckList.Line, onChange: (DeckList.Entry) -> Unit, on
                     l.missing == 0 && l.elsewhere == 0 -> null
                     l.missing == 0 -> stringResource(Res.string.decklist_elsewhere, l.elsewhere)
                     l.elsewhere > 0 -> stringResource(Res.string.decklist_elsewhere, l.elsewhere) + " · " +
-                        stringResource(Res.string.decklist_missing, l.missing)
-                    else -> stringResource(Res.string.decklist_missing, l.missing)
+                        pluralStringResource(Res.plurals.decklist_missing, l.missing, l.missing)
+                    else -> pluralStringResource(Res.plurals.decklist_missing, l.missing, l.missing)
                 }
                 if (status != null) Text(status, style = MaterialTheme.typography.bodySmall,
                     color = if (l.missing > 0) LOSS_COLOR else MaterialTheme.colorScheme.tertiary)

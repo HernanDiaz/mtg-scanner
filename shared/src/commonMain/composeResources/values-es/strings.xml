@@ -366,28 +366,43 @@
     <string name="sets_search">Busca cualquier edición: nombre o código</string>
     <string name="sets_hint">Ediciones de las que tienes cartas, las más nuevas primero. Toca una para ver qué cartas te faltan.</string>
     <string name="sets_none">Aún no tienes cartas. Busca una edición arriba para ver sus cartas.</string>
-    <string name="set_progress">%1$d / %2$d · %3$d %</string>
+    <string name="set_progress">%1$d / %2$d · %3$s %</string>
     <string name="set_extras">+%1$d extra</string>
     <string name="set_extra_card">variante</string>
-    <string name="set_missing_cost">Te faltan %1$d cartas · %2$s</string>
+    <plurals name="set_missing_cost">
+        <item quantity="one">Te falta %1$d carta · %2$s</item>
+        <item quantity="other">Te faltan %1$d cartas · %2$s</item>
+    </plurals>
     <string name="set_filter_all">Todas</string>
     <string name="set_filter_missing">Me faltan</string>
     <string name="set_filter_owned">Tengo</string>
     <string name="set_missing_share">Me faltan de %1$s</string>
     <string name="share_list">Compartir lista</string>
-    <string name="set_wish_confirm">¿Añadir a la lista de deseos las %1$d cartas que te faltan de %2$s?</string>
+    <plurals name="set_wish_confirm">
+        <item quantity="one">¿Añadir a la lista de deseos la carta que te falta de %2$s?</item>
+        <item quantity="other">¿Añadir a la lista de deseos las %1$d cartas que te faltan de %2$s?</item>
+    </plurals>
     <string name="sets_card_title">Ediciones</string>
     <string name="sets_see_all">Ver todas las ediciones</string>
     <string name="for_trade">Para cambio</string>
     <string name="not_for_trade">Quitar de cambio</string>
     <string name="n_for_trade">%1$d para cambio</string>
-    <string name="marked_for_trade">%1$d cartas marcadas para cambio</string>
-    <string name="unmarked_for_trade">%1$d cartas ya no están para cambio</string>
+    <plurals name="marked_for_trade">
+        <item quantity="one">%1$d carta marcada para cambio</item>
+        <item quantity="other">%1$d cartas marcadas para cambio</item>
+    </plurals>
+    <plurals name="unmarked_for_trade">
+        <item quantity="one">%1$d carta ya no está para cambio</item>
+        <item quantity="other">%1$d cartas ya no están para cambio</item>
+    </plurals>
     <string name="share_trade_list">Compartir lista de cambio</string>
     <string name="no_trade_cards">Aún no hay cartas para cambio. Márcalas en las copias de cada carta, o selecciona varias (pulsación larga) y toca Para cambio.</string>
     <string name="paid_per_card">Precio pagado por carta</string>
     <string name="paid_line">Pagada a %1$s cada una</string>
-    <string name="paid_summary">Pagado %1$s · ahora valen %2$s (%3$d cartas con precio de compra)</string>
+    <plurals name="paid_summary">
+        <item quantity="one">Pagado %1$s · ahora vale %2$s (%3$d carta con precio de compra)</item>
+        <item quantity="other">Pagado %1$s · ahora valen %2$s (%3$d cartas con precio de compra)</item>
+    </plurals>
     <string name="gain_line">Ganancia: %1$s (%2$s %)</string>
     <string name="paid_hint">Apunta lo que pagaste en las copias de cada carta (Precio pagado) para ver aquí cuánto ganas o pierdes.</string>
     <string name="alert_target">%1$s: %2$s (tu objetivo: %3$s)</string>
@@ -397,7 +412,10 @@
     <string name="alert_title_many">%1$d alertas de precio</string>
     <string name="alert_channel">Alertas de precio</string>
     <string name="alerts_menu">Alertas de precio</string>
-    <string name="alerts_found">%1$d alertas de precio: míralas en Valor</string>
+    <plurals name="alerts_found">
+        <item quantity="one">%1$d alerta de precio: mírala en Valor</item>
+        <item quantity="other">%1$d alertas de precio: míralas en Valor</item>
+    </plurals>
     <string name="alerts_recent">Alertas de precio</string>
     <string name="mover_alerts_label">Cambios grandes en mi colección</string>
     <string name="mover_alerts_explain">Avisarme cuando una carta de mi colección suba o baje más de un %1$d % en una semana (y al menos 1 €/$).</string>
@@ -419,15 +437,20 @@
     <string name="decklist_paste_replaces">Sustituye la lista actual.</string>
     <string name="decklist_not_found">No encontradas (%1$d): %2$s</string>
     <string name="decklist_save_anyway">Guardar el resto</string>
-    <string name="decklist_counts">%1$d cartas</string>
     <string name="decklist_side_count">banquillo %1$d</string>
     <string name="decklist_complete">Tienes todas las cartas</string>
-    <string name="decklist_status">Tienes %1$d de %2$d · faltan %3$d</string>
+    <plurals name="decklist_status">
+        <item quantity="one">Tienes %1$d de %2$d · falta %3$d</item>
+        <item quantity="other">Tienes %1$d de %2$d · faltan %3$d</item>
+    </plurals>
     <string name="decklist_missing_cost">≈ %1$s</string>
     <string name="decklist_curve">Curva de maná</string>
     <string name="decklist_average">media %1$s</string>
     <string name="decklist_elsewhere">%1$d en tu colección</string>
-    <string name="decklist_missing">faltan %1$d</string>
+    <plurals name="decklist_missing">
+        <item quantity="one">falta %1$d</item>
+        <item quantity="other">faltan %1$d</item>
+    </plurals>
     <string name="decklist_in_deck">En el mazo</string>
     <string name="decklist_remove">Quitar de la lista</string>
     <string name="decklist_search">Nombre de la carta</string>
@@ -449,7 +472,10 @@
     <string name="save_as_deck">Guardar como mazo</string>
     <string name="saved_as_deck">Guardado: %1$s</string>
     <string name="save_as_deck_help">Se crea un mazo nuevo con esta lista; ábrelo en Colección → Lista del mazo para ver lo que tienes y lo que te falta.</string>
-    <string name="decklist_to_move">%1$d están en otra parte de tu colección, no en este mazo</string>
+    <plurals name="decklist_to_move">
+        <item quantity="one">%1$d está en otra parte de tu colección, no en este mazo</item>
+        <item quantity="other">%1$d están en otra parte de tu colección, no en este mazo</item>
+    </plurals>
     <string name="drive_title">Copia en Google Drive</string>
     <string name="drive_explain">Guarda tu colección en tu Google Drive y úsala en varios móviles (Android y iPhone): cartas, mazos y sus listas, deseos, historial de valor y alertas. Se sincroniza al abrir y al dejar la app.</string>
     <string name="drive_privacy">La copia va en una carpeta oculta de tu Drive que solo ve esta app; la app no ve tus otros archivos. No se copian las fotos de las cartas ni los precios. Solo tú tienes acceso: el desarrollador no recibe tus datos.</string>
