@@ -752,12 +752,21 @@ class CollectionStore(private val db: Db) : AutoCloseable {
                 "GROUP BY d.id ORDER BY d.name COLLATE NOCASE", null
         ).use { c -> buildList { while (c.moveToNext()) add(Deck(c.getLong(0), c.getString(1), c.getInt(2))) } }
 
+    /** Crea el mazo; si ya hay uno que se llama igual, el nuevo se queda «Nombre (2)», «(3)»… */
     fun createDeck(name: String): Long =
-        writableDatabase.insertOrThrow("decks", null, ContentValues().apply { put("name", name.trim()) }).also { changed() }
+        writableDatabase.insertOrThrow("decks", null, ContentValues().apply { put("name", uniqueDeckName(name, null)) }).also { changed() }
 
     fun renameDeck(id: Long, name: String) {
-        writableDatabase.update("decks", ContentValues().apply { put("name", name.trim()) }, "id = ?", arrayOf(id.toString()))
+        writableDatabase.update("decks", ContentValues().apply { put("name", uniqueDeckName(name, id)) }, "id = ?", arrayOf(id.toString()))
         changed()
+    }
+
+    fun deckName(id: Long): String? = decks().firstOrNull { it.id == id }?.name
+
+    private fun uniqueDeckName(name: String, except: Long?): String {
+        val taken = decks().filter { it.id != except }.map { it.name.lowercase() }.toSet()
+        val base = name.trim()
+        return generateSequence(1) { it + 1 }.map { n -> if (n == 1) base else "$base ($n)" }.first { it.lowercase() !in taken }
     }
 
     /** Borra el mazo; sus cartas no se borran, vuelven a la colección sin mazo. */

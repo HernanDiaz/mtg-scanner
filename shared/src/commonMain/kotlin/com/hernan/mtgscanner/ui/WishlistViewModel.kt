@@ -77,10 +77,12 @@ class WishlistViewModel(private val app: AppServices) : ViewModel() {
     }
 
     /** Guarda la lista como un mazo nuevo (con su lista de cartas, se tengan o no). */
-    suspend fun saveAsDeck(name: String, text: String) = withContext(Dispatchers.IO) {
+    /** Devuelve el nombre con que se guardó (con «(2)» si ya había otro igual). */
+    suspend fun saveAsDeck(name: String, text: String): String = withContext(Dispatchers.IO) {
         val (entries, _) = DeckList.read(text, app.catalog.await().importLookup)
         val id = store.createDeck(name)
         store.setDeckList(id, entries)
+        store.deckName(id) ?: name
     }
 
     suspend fun readFile(uri: String): String = withContext(Dispatchers.IO) {

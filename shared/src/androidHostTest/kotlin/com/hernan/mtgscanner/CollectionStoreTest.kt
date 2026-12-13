@@ -658,6 +658,17 @@ class CollectionStoreTest {
         store.deleteDeck(newDeck)
         assertTrue(store.deckListSizes().isEmpty())
     }
+
+    @Test fun deckNamesStayUnique() {
+        val a = store.createDeck("Verde")
+        val b = store.createDeck(" verde ")
+        assertEquals("verde (2)", store.deckName(b))
+        store.renameDeck(a, "VERDE")
+        assertEquals("VERDE", store.deckName(a))
+        val c = store.createDeck("Rojo")
+        store.renameDeck(c, "Verde")
+        assertEquals("Verde (3)", store.deckName(c))
+    }
 }
 
 private object CollectionImportHelper {

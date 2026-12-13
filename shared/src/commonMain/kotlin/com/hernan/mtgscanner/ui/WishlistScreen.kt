@@ -286,7 +286,7 @@ private fun DeckCheckDialog(vm: WishlistViewModel, currency: Currency, onDismiss
                 TextButton(enabled = name.isNotBlank(), onClick = {
                     val n = name.trim()
                     naming = false
-                    scope.launch { vm.saveAsDeck(n, text); savedAs = n }
+                    scope.launch { savedAs = vm.saveAsDeck(n, text) }
                 }) { Text(stringResource(Res.string.save)) }
             },
             dismissButton = { TextButton(onClick = { naming = false }) { Text(stringResource(Res.string.cancel)) } },
