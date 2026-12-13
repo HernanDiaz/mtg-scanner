@@ -332,4 +332,17 @@
     <string name="apply">Применить</string>
     <string name="pick_by_photo">Нажмите на фото, чтобы выбрать экземпляры</string>
     <string name="pick_by_number">Выбрать по количеству</string>
+    <string name="tab_value">Стоимость</string>
+    <string name="see_stats">Статистика</string>
+    <string name="prices_short">Цены</string>
+    <string name="value_by_deck">Стоимость по колодам</string>
+    <string name="settings">Настройки</string>
+    <string name="settings_data">Ваши данные</string>
+    <string name="settings_scanner">Сканер и фото</string>
+    <string name="settings_app">Приложение</string>
+    <string name="filters">Фильтры</string>
+    <string name="tab_copies">Ваши (%1$d)</string>
+    <string name="tab_card">Карта</string>
+    <string name="photo_tap_hint">Нажмите на фото, чтобы изменить этот экземпляр</string>
+    <string name="wishlist_short">Желаемое</string>
 </resources>

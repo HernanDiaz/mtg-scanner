@@ -135,6 +135,10 @@ class ValueHistory(
     val points: List<CollectionStore.ValuePoint>,
     val up: List<CollectionStore.Mover>,
     val down: List<CollectionStore.Mover>,
+    /** Valor y cartas de toda la colección ahora. */
+    val total: CollectionStore.Summary = CollectionStore.Summary(0, 0.0, 0),
+    /** Valor de cada mazo (null = sin mazo), de más a menos. */
+    val decks: List<Pair<Long?, Double>> = emptyList(),
 )
 
 /**
@@ -410,6 +414,8 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
             points = points,
             up = movers.filter { it.change > 0 }.sortedByDescending { it.change * it.quantity }.take(MOVERS),
             down = movers.filter { it.change < 0 }.sortedBy { it.change * it.quantity }.take(MOVERS),
+            total = store.summary(ui.currency, kind = ui.priceKind),
+            decks = store.valueByDeck(ui.currency, ui.priceKind),
         )
     }
 

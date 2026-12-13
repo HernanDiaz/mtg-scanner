@@ -25,7 +25,7 @@ import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * La app: escanear, colección y lista de deseos. El escáner es de cada plataforma
+ * La app: escanear, colección, su valor y lista de deseos. El escáner es de cada plataforma
  * (cámara y OCR propios); el resto es común.
  */
 @Composable
@@ -51,6 +51,11 @@ fun MtgScannerApp(services: AppServices, scanner: @Composable () -> Unit) {
                         )
                         NavigationBarItem(
                             selected = tab == 2, onClick = { tab = 2 },
+                            icon = { Icon(AppIcons.ShowChart, null) },
+                            label = { Text(stringResource(Res.string.tab_value)) },
+                        )
+                        NavigationBarItem(
+                            selected = tab == 3, onClick = { tab = 3 },
                             icon = { Icon(Icons.Default.Favorite, null) },
                             label = { Text(stringResource(Res.string.tab_wishlist)) },
                         )
@@ -60,7 +65,8 @@ fun MtgScannerApp(services: AppServices, scanner: @Composable () -> Unit) {
                 Box(Modifier.padding(padding)) {
                     when (tab) {
                         0 -> scanner()
-                        1 -> CollectionScreen()
+                        1 -> CollectionScreen(onOpenValue = { tab = 2 })
+                        2 -> ValueScreen()
                         else -> WishlistScreen()
                     }
                 }

@@ -737,6 +737,13 @@ class CollectionStore(private val db: Db) : AutoCloseable {
 
     data class ValuePoint(val day: String, val cards: Int, val value: Double)
 
+    /** Valor de cada mazo (null = las cartas sin mazo), de más a menos. */
+    fun valueByDeck(currency: Currency, kind: PriceKind = PriceKind.TREND): List<Pair<Long?, Double>> =
+        readableDatabase.rawQuery(
+            "SELECT e.deck_id, COALESCE(SUM(${valueExpr(currency, kind)}), 0) AS v " +
+                "FROM entries e LEFT JOIN prices p ON p.card_id = e.card_id GROUP BY e.deck_id ORDER BY v DESC", null
+        ).use { c -> buildList { while (c.moveToNext()) add((if (c.isNull(0)) null else c.getLong(0)) to c.getDouble(1)) } }
+
     /** Valor de la colección día a día desde [since] (yyyy-MM-dd; null = desde el principio). */
     fun valueHistory(currency: Currency, kind: PriceKind, since: String? = null): List<ValuePoint> {
         val col = historyColumn(currency, kind, "")

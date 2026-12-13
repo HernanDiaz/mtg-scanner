@@ -321,4 +321,17 @@
     <string name="apply">Aplicar</string>
     <string name="pick_by_photo">Toca las fotos para elegir qué copias</string>
     <string name="pick_by_number">Elegir por número</string>
+    <string name="tab_value">Valor</string>
+    <string name="see_stats">Ver estadísticas</string>
+    <string name="prices_short">Precios</string>
+    <string name="value_by_deck">Valor por mazo</string>
+    <string name="settings">Ajustes</string>
+    <string name="settings_data">Tus datos</string>
+    <string name="settings_scanner">Escáner y fotos</string>
+    <string name="settings_app">App</string>
+    <string name="filters">Filtros</string>
+    <string name="tab_copies">Tus copias (%1$d)</string>
+    <string name="tab_card">Carta</string>
+    <string name="photo_tap_hint">Toca una foto para editar esa copia</string>
+    <string name="wishlist_short">Deseos</string>
 </resources>

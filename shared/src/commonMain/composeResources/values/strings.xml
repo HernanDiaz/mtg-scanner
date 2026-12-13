@@ -324,4 +324,17 @@
     <string name="apply">Apply</string>
     <string name="pick_by_photo">Tap the photos to pick which copies</string>
     <string name="pick_by_number">Pick by number</string>
+    <string name="tab_value">Value</string>
+    <string name="see_stats">See stats</string>
+    <string name="prices_short">Prices</string>
+    <string name="value_by_deck">Value by deck</string>
+    <string name="settings">Settings</string>
+    <string name="settings_data">Your data</string>
+    <string name="settings_scanner">Scanner and photos</string>
+    <string name="settings_app">App</string>
+    <string name="filters">Filters</string>
+    <string name="tab_copies">Your copies (%1$d)</string>
+    <string name="tab_card">Card</string>
+    <string name="photo_tap_hint">Tap a photo to edit that copy</string>
+    <string name="wishlist_short">Wishlist</string>
 </resources>

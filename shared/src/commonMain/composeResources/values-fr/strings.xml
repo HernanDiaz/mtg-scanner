@@ -322,4 +322,17 @@
     <string name="apply">Appliquer</string>
     <string name="pick_by_photo">Touchez les photos pour choisir les exemplaires</string>
     <string name="pick_by_number">Choisir par nombre</string>
+    <string name="tab_value">Valeur</string>
+    <string name="see_stats">Statistiques</string>
+    <string name="prices_short">Prix</string>
+    <string name="value_by_deck">Valeur par deck</string>
+    <string name="settings">Réglages</string>
+    <string name="settings_data">Vos données</string>
+    <string name="settings_scanner">Scanner et photos</string>
+    <string name="settings_app">App</string>
+    <string name="filters">Filtres</string>
+    <string name="tab_copies">Vos exemplaires (%1$d)</string>
+    <string name="tab_card">Carte</string>
+    <string name="photo_tap_hint">Touchez une photo pour modifier cet exemplaire</string>
+    <string name="wishlist_short">Souhaits</string>
 </resources>

@@ -317,4 +317,17 @@
     <string name="apply">적용</string>
     <string name="pick_by_photo">사진을 눌러 카드를 선택하세요</string>
     <string name="pick_by_number">수량으로 선택</string>
+    <string name="tab_value">가치</string>
+    <string name="see_stats">통계 보기</string>
+    <string name="prices_short">가격</string>
+    <string name="value_by_deck">덱별 가치</string>
+    <string name="settings">설정</string>
+    <string name="settings_data">내 데이터</string>
+    <string name="settings_scanner">스캐너 및 사진</string>
+    <string name="settings_app">앱</string>
+    <string name="filters">필터</string>
+    <string name="tab_copies">내 카드 (%1$d)</string>
+    <string name="tab_card">카드</string>
+    <string name="photo_tap_hint">사진을 눌러 해당 카드를 편집</string>
+    <string name="wishlist_short">위시리스트</string>
 </resources>

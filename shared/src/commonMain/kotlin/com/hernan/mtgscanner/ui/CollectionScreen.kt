@@ -7,6 +7,16 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.layout.ContentScale
@@ -32,6 +42,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -55,6 +66,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -113,7 +125,11 @@ private val SORTS = listOf(
 )
 
 @Composable
-fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> viewModel { CollectionViewModel(s) } }) {
+fun CollectionScreen(
+    vm: CollectionViewModel = LocalServices.current.let { s -> viewModel { CollectionViewModel(s) } },
+    /** Ir a la pestaña Valor. */
+    onOpenValue: () -> Unit = {},
+) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     /** Fila abierta en el selector de edición; [reviewing]: al terminar, pasar a la siguiente pendiente. */
@@ -134,8 +150,9 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
     /** Diálogo de nombre de mazo: crear (id null) o renombrar. */
     var deckDialog by remember { mutableStateOf<Pair<Long?, String>?>(null) }
     var deletingDeck by remember { mutableStateOf<CollectionStore.Deck?>(null) }
-    var fileMenu by remember { mutableStateOf(false) }
-    var showHistory by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
+    /** El panel de filtros (mazos, colores, formato, orden...) a la vista. */
+    var showFilters by rememberSaveable { mutableStateOf(false) }
     var showConditionPricing by remember { mutableStateOf(false) }
     var showLanguage by remember { mutableStateOf(false) }
     var showAutoBackup by remember { mutableStateOf(false) }
@@ -177,6 +194,7 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
     val selectedGroups = ui.cards.filter { it.cardId in selected }.flatMap { it.groups }
     PlatformBackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         if (selected.isNotEmpty()) {
             Surface(color = MaterialTheme.colorScheme.primaryContainer) {
@@ -216,65 +234,29 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
         Surface(tonalElevation = 2.dp) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Tocar el valor abre su evolución.
-                    Column(Modifier.weight(1f).clickable { showHistory = true }) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(formatPrice(ui.summary.total, ui.currency),
-                                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(Res.string.value_history))
-                        }
+                    Column(Modifier.weight(1f)) {
                         Text("$scopeLabel · ${cardsLabel(ui.summary.cards)}", style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(formatPrice(ui.summary.total, ui.currency),
+                            style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     }
-                    IconButton(onClick = { exporting = true }, enabled = ui.summary.cards > 0) {
-                        Icon(Icons.Default.Share, stringResource(Res.string.export_share))
+                    if (readingFile) CircularProgressIndicator(Modifier.size(24.dp).padding(2.dp))
+                    IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.Settings, stringResource(Res.string.settings)) }
+                }
+                // Valor: sus estadísticas (pestaña Valor) y actualizar los precios.
+                Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = onOpenValue) {
+                        Icon(AppIcons.ShowChart, null, Modifier.size(18.dp))
+                        Spacer(Modifier.size(6.dp))
+                        Text(stringResource(Res.string.see_stats))
                     }
-                    IconButton(onClick = { searching = true }) { Icon(Icons.Default.Add, stringResource(Res.string.add_manually)) }
-                    if (ui.updatingPrices || readingFile) {
+                    if (ui.updatingPrices) {
                         CircularProgressIndicator(Modifier.size(24.dp).padding(2.dp))
                     } else {
-                        IconButton(onClick = { vm.updatePrices() }) { Icon(Icons.Default.Refresh, stringResource(Res.string.update_prices)) }
-                    }
-                    Box {
-                        IconButton(onClick = { fileMenu = true }) { Icon(Icons.Default.MoreVert, stringResource(Res.string.backup_import)) }
-                        DropdownMenu(expanded = fileMenu, onDismissRequest = { fileMenu = false }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.save_backup)) },
-                                onClick = { fileMenu = false; backupLauncher(vm.backupFileName(backupPrefix)) },
-                            )
-                            if (vm.hasAutoBackup) DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.auto_backup_menu)) },
-                                onClick = { fileMenu = false; showAutoBackup = true },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.import_cards)) },
-                                onClick = { fileMenu = false; importLauncher() },
-                            )
-                            if (vm.hasCardPhotos) DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.card_photos_menu)) },
-                                onClick = { fileMenu = false; showCardPhotos = true },
-                            )
-                            if (vm.hasTestPhotos) DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.test_photos_menu)) },
-                                onClick = { fileMenu = false; showTestPhotos = true },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.delete_all_menu)) },
-                                enabled = ui.groups.isNotEmpty(),
-                                onClick = { fileMenu = false; confirmDelete = ui.groups },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.condition_pricing_menu)) },
-                                onClick = { fileMenu = false; showConditionPricing = true },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.language_menu)) },
-                                onClick = { fileMenu = false; showLanguage = true },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.feedback_menu)) },
-                                onClick = { fileMenu = false; vm.sendFeedback() },
-                            )
+                        OutlinedButton(onClick = { vm.updatePrices() }) {
+                            Icon(Icons.Default.Refresh, null, Modifier.size(18.dp))
+                            Spacer(Modifier.size(6.dp))
+                            Text(stringResource(Res.string.prices_short))
                         }
                     }
                 }
@@ -290,6 +272,40 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
                     ) { Text(stringResource(Res.string.review_editions, ui.pendingTotal)) }
                 }
 
+                // El texto vive aquí y el filtro lo sigue: si el campo mostrara el del estado (que
+                // llega un instante después), en iPhone el cursor volvería atrás al escribir
+                // ("sandra" -> "andras").
+                var query by remember { mutableStateOf(ui.filter.query) }
+                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextInput(
+                    value = query, onValueChange = { query = it; vm.setQuery(it) }, singleLine = true,
+                    placeholder = { Text(stringResource(Res.string.search_collection), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    leadingIcon = { Icon(Icons.Default.Search, null) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { query = ""; vm.setQuery("") }) { Icon(Icons.Default.Close, stringResource(Res.string.clear)) }
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                    // Mazos, colores, formato, orden y moneda: se muestran u ocultan con este botón.
+                    val active = listOf(ui.filter.deckId != null, ui.filter.colors.isNotEmpty(), ui.filter.onlyPending, ui.filter.format != null).count { it }
+                    val filtersLabel = stringResource(Res.string.filters) + if (active > 0) " ($active)" else ""
+                    if (showFilters || active > 0) {
+                        FilledTonalButton(onClick = { showFilters = !showFilters }, modifier = Modifier.padding(start = 8.dp)) {
+                            Icon(if (showFilters) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, null, Modifier.size(18.dp))
+                            Spacer(Modifier.size(4.dp))
+                            Text(filtersLabel)
+                        }
+                    } else {
+                        OutlinedButton(onClick = { showFilters = true }, modifier = Modifier.padding(start = 8.dp)) {
+                            Icon(Icons.Default.KeyboardArrowDown, null, Modifier.size(18.dp))
+                            Spacer(Modifier.size(4.dp))
+                            Text(filtersLabel)
+                        }
+                    }
+                }
+                if (showFilters) {
                 // Mazos
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp),
@@ -310,9 +326,15 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
                 }
                 currentDeck?.let { d ->
                     DeckLegality(ui.deckFormats)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { deckDialog = d.id to d.name }) { Text(stringResource(Res.string.rename_deck)) }
-                        TextButton(onClick = { deletingDeck = d }) { Text(stringResource(Res.string.delete_deck)) }
+                    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedButton(onClick = { deckDialog = d.id to d.name }) {
+                            Icon(Icons.Default.Edit, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp))
+                            Text(stringResource(Res.string.rename_deck))
+                        }
+                        OutlinedButton(onClick = { deletingDeck = d }, border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)) {
+                            Icon(Icons.Default.Delete, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error); Spacer(Modifier.size(6.dp))
+                            Text(stringResource(Res.string.delete_deck), color = MaterialTheme.colorScheme.error)
+                        }
                     }
                 }
 
@@ -324,21 +346,6 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
                     }
                 }
 
-                // El texto vive aquí y el filtro lo sigue: si el campo mostrara el del estado (que
-                // llega un instante después), en iPhone el cursor volvería atrás al escribir
-                // ("sandra" -> "andras").
-                var query by remember { mutableStateOf(ui.filter.query) }
-                TextInput(
-                    value = query, onValueChange = { query = it; vm.setQuery(it) }, singleLine = true,
-                    placeholder = { Text(stringResource(Res.string.search_collection)) },
-                    leadingIcon = { Icon(Icons.Default.Search, null) },
-                    trailingIcon = {
-                        if (query.isNotEmpty()) {
-                            IconButton(onClick = { query = ""; vm.setQuery("") }) { Icon(Icons.Default.Close, stringResource(Res.string.clear)) }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                )
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -391,6 +398,7 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
                         }
                     }
                 }
+                }
                 ui.message?.let {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(it, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
@@ -414,7 +422,8 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
                 )
             }
         }
-        LazyColumn(Modifier.fillMaxSize()) {
+        // Abajo, sitio para que el botón de añadir no tape la última carta.
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
             items(ui.cards, key = { it.cardId }) { row ->
                 val key = row.cardId
                 val single = row.groups.singleOrNull()
@@ -433,6 +442,16 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
                 HorizontalDivider()
             }
         }
+    }
+
+    if (selected.isEmpty()) {
+        ExtendedFloatingActionButton(
+            onClick = { searching = true },
+            icon = { Icon(Icons.Default.Add, null) },
+            text = { Text(stringResource(Res.string.add_card)) },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        )
+    }
     }
 
     viewing?.let { id ->
@@ -507,6 +526,23 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
             onDismiss = { editing = null; reviewing = false },
         )
     }
+    if (showSettings) {
+        SettingsDialog(
+            hasCards = ui.summary.cards > 0 || ui.groups.isNotEmpty(),
+            hasAutoBackup = vm.hasAutoBackup, hasCardPhotos = vm.hasCardPhotos, hasTestPhotos = vm.hasTestPhotos,
+            onImport = { showSettings = false; importLauncher() },
+            onExport = { showSettings = false; exporting = true },
+            onBackup = { showSettings = false; backupLauncher(vm.backupFileName(backupPrefix)) },
+            onAutoBackup = { showSettings = false; showAutoBackup = true },
+            onCardPhotos = { showSettings = false; showCardPhotos = true },
+            onTestPhotos = { showSettings = false; showTestPhotos = true },
+            onConditionPricing = { showSettings = false; showConditionPricing = true },
+            onLanguage = { showSettings = false; showLanguage = true },
+            onFeedback = { showSettings = false; vm.sendFeedback() },
+            onDeleteAll = { showSettings = false; confirmDelete = ui.groups },
+            onDismiss = { showSettings = false },
+        )
+    }
     moving?.let { group ->
         MoveToDeckDialog(
             group = group, decks = ui.decks,
@@ -561,8 +597,9 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
             title = { Text(stringResource(Res.string.delete_question, cardsLabel(targets.sumOf { it.quantity }))) },
             text = { Text(stringResource(Res.string.delete_explain, scopeLabel)) },
             confirmButton = {
-                TextButton(onClick = { vm.deleteGroups(targets); confirmDelete = null; selected = emptySet() }) {
-                    Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error)
+                Button(onClick = { vm.deleteGroups(targets); confirmDelete = null; selected = emptySet() },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
+                    Text(stringResource(Res.string.delete))
                 }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(Res.string.cancel)) } },
@@ -605,9 +642,6 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
             onClear = { scope.launch { vm.clearCardPhotos(); info = vm.cardPhotosInfo() } },
             onDismiss = { showCardPhotos = false },
         )
-    }
-    if (showHistory) {
-        ValueHistoryDialog(ui.currency, load = { vm.history(it) }, onDismiss = { showHistory = false })
     }
     importing?.let { preview ->
         ImportDialog(
@@ -893,7 +927,9 @@ private fun CopiesDialog(
             onDismissRequest = { confirmRemove = false },
             title = { Text(stringResource(Res.string.delete_question, cardsLabel(count))) },
             confirmButton = {
-                TextButton(onClick = { onRemove(pick) }) { Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error) }
+                Button(onClick = { onRemove(pick) }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
+                    Text(stringResource(Res.string.delete))
+                }
             },
             dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text(stringResource(Res.string.cancel)) } },
         )
@@ -927,13 +963,13 @@ private fun CopiesDialog(
                 if (chosen.isNotEmpty()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(Res.string.n_of_m, count, group.quantity), Modifier.weight(1f))
-                        TextButton(onClick = { chosen = emptySet() }) { Text(stringResource(Res.string.pick_by_number)) }
+                        OutlinedButton(onClick = { chosen = emptySet() }) { Text(stringResource(Res.string.pick_by_number)) }
                     }
                 } else if (group.quantity > 1) {
                     // Cuántas: con − y +, o escribiendo el número.
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(Res.string.copies), Modifier.weight(1f))
-                        TextButton(onClick = { setCount(count - 1) }, enabled = count > 1) { Text("−", style = MaterialTheme.typography.titleLarge) }
+                        FilledTonalIconButton(onClick = { setCount(count - 1) }, enabled = count > 1) { Text("−", style = MaterialTheme.typography.titleLarge) }
                         TextInput(
                             value = countText,
                             onValueChange = { t ->
@@ -944,7 +980,7 @@ private fun CopiesDialog(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.width(72.dp),
                         )
-                        TextButton(onClick = { setCount(count + 1) }, enabled = count < group.quantity) { Text("+", style = MaterialTheme.typography.titleLarge) }
+                        FilledTonalIconButton(onClick = { setCount(count + 1) }, enabled = count < group.quantity) { Text("+", style = MaterialTheme.typography.titleLarge) }
                     }
                     Text(stringResource(Res.string.n_of_m, count, group.quantity), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.End))
@@ -975,15 +1011,19 @@ private fun CopiesDialog(
                         }
                     }
                 }
-                FlowRow(Modifier.padding(top = 8.dp)) {
-                    TextButton(onClick = { onEdition(pick) }) { Text(stringResource(Res.string.change_edition)) }
-                    TextButton(onClick = { confirmRemove = true }) {
+                FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { onEdition(pick) }) {
+                        Icon(Icons.Default.Edit, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp))
+                        Text(stringResource(Res.string.change_edition))
+                    }
+                    OutlinedButton(onClick = { confirmRemove = true }, border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)) {
+                        Icon(Icons.Default.Delete, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error); Spacer(Modifier.size(6.dp))
                         Text(stringResource(Res.string.remove_n, cardsLabel(count)), color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onApply(pick, change) }, enabled = changed) { Text(stringResource(Res.string.apply)) } },
+        confirmButton = { Button(onClick = { onApply(pick, change) }, enabled = changed) { Text(stringResource(Res.string.apply)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     )
 }

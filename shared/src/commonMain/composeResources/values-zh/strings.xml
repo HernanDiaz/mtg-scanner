@@ -317,4 +317,17 @@
     <string name="apply">应用</string>
     <string name="pick_by_photo">点按照片选择要更改的卡牌</string>
     <string name="pick_by_number">按数量选择</string>
+    <string name="tab_value">价值</string>
+    <string name="see_stats">查看统计</string>
+    <string name="prices_short">价格</string>
+    <string name="value_by_deck">各套牌价值</string>
+    <string name="settings">设置</string>
+    <string name="settings_data">你的数据</string>
+    <string name="settings_scanner">扫描与照片</string>
+    <string name="settings_app">应用</string>
+    <string name="filters">筛选</string>
+    <string name="tab_copies">你的卡牌 (%1$d)</string>
+    <string name="tab_card">卡牌</string>
+    <string name="photo_tap_hint">点按照片编辑该张卡牌</string>
+    <string name="wishlist_short">愿望单</string>
 </resources>

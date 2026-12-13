@@ -179,7 +179,7 @@ private fun DeckCheckDialog(vm: WishlistViewModel, currency: Currency, onDismiss
                                 Text(stringResource(if (copied) Res.string.copied else Res.string.copy_missing))
                             }
                         }
-                        TextButton(onClick = { result = null; added = false; copied = false }) { Text(stringResource(Res.string.another_list)) }
+                        OutlinedButton(onClick = { result = null; added = false; copied = false }) { Text(stringResource(Res.string.another_list)) }
                     }
                 }
             }

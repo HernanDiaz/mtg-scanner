@@ -317,4 +317,17 @@
     <string name="apply">適用</string>
     <string name="pick_by_photo">写真をタップしてカードを選択</string>
     <string name="pick_by_number">枚数で選択</string>
+    <string name="tab_value">価値</string>
+    <string name="see_stats">統計を見る</string>
+    <string name="prices_short">価格</string>
+    <string name="value_by_deck">デッキ別の価値</string>
+    <string name="settings">設定</string>
+    <string name="settings_data">データ</string>
+    <string name="settings_scanner">スキャナーと写真</string>
+    <string name="settings_app">アプリ</string>
+    <string name="filters">フィルター</string>
+    <string name="tab_copies">所持 (%1$d)</string>
+    <string name="tab_card">カード</string>
+    <string name="photo_tap_hint">写真をタップしてそのカードを編集</string>
+    <string name="wishlist_short">欲しい物</string>
 </resources>

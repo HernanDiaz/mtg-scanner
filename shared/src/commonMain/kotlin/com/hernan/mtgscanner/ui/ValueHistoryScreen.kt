@@ -1,29 +1,29 @@
 package com.hernan.mtgscanner.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,8 +45,6 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.hernan.mtgscanner.data.CollectionStore
 import com.hernan.mtgscanner.data.Currency
 import com.hernan.mtgscanner.data.formatDay
@@ -56,49 +54,90 @@ import kotlin.math.abs
 private val UP = Color(0xFF4CAF50)
 private val DOWN = Color(0xFFE57373)
 
-/** Evolución del valor de la colección y las cartas que más han subido o bajado. */
+/**
+ * La pestaña Valor: el de toda la colección ahora, su evolución, las cartas que más han
+ * subido o bajado y el valor de cada mazo.
+ */
 @Composable
-fun ValueHistoryDialog(
-    currency: Currency,
-    load: suspend (HistoryRange) -> ValueHistory,
-    onDismiss: () -> Unit,
-) {
+fun ValueScreen(vm: CollectionViewModel = LocalServices.current.let { s -> viewModel { CollectionViewModel(s) } }) {
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    val currency = ui.currency
     var range by remember { mutableStateOf(HistoryRange.MONTH) }
     var data by remember { mutableStateOf<ValueHistory?>(null) }
-    LaunchedEffect(range) { data = null; data = load(range) }
-    // Dentro del diálogo no llegan los márgenes de las barras del sistema: se miden fuera.
-    val bottomBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
-        WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    // Se vuelve a leer al cambiar el periodo o la colección (precios actualizados, cartas nuevas...).
+    LaunchedEffect(range, ui.groups, currency, ui.priceKind) { data = vm.history(range) }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize().padding(bottom = bottomBar).verticalScroll(rememberScrollState()).padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(Res.string.value_history), style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, stringResource(Res.string.close)) }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HistoryRange.entries.forEach { r ->
-                        FilterChip(selected = r == range, onClick = { range = r }, label = { Text(stringResource(r.label)) })
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        Text(stringResource(Res.string.tab_value), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        val d = data
+        Surface(tonalElevation = 2.dp, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            Column(Modifier.padding(16.dp)) {
+                Text(stringResource(Res.string.whole_collection) + " · " + cardsLabel(d?.total?.cards ?: ui.summary.cards),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(formatPrice(d?.total?.total ?: 0.0, currency), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (ui.updatingPrices) {
+                        CircularProgressIndicator(Modifier.size(24.dp))
+                    } else {
+                        OutlinedButton(onClick = { vm.updatePrices() }) {
+                            Icon(Icons.Default.Refresh, null, Modifier.size(18.dp))
+                            Spacer(Modifier.size(6.dp))
+                            Text(stringResource(Res.string.update_prices))
+                        }
                     }
                 }
-                val d = data
-                when {
-                    d == null -> CircularProgressIndicator(Modifier.padding(24.dp))
-                    d.points.size < 2 -> Text(stringResource(Res.string.history_empty), modifier = Modifier.padding(vertical = 16.dp))
-                    else -> ValueChart(d.points, currency)
-                }
-                if (d != null) {
-                    Text(stringResource(Res.string.history_note), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
-                    Movers(stringResource(Res.string.biggest_rises), d.up, currency)
-                    Movers(stringResource(Res.string.biggest_drops), d.down, currency)
-                    if (d.up.isEmpty() && d.down.isEmpty()) {
-                        Text(stringResource(Res.string.no_price_changes), style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = 16.dp))
-                    }
-                }
+            }
+        }
+
+        Text(stringResource(Res.string.value_history), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HistoryRange.entries.forEach { r ->
+                FilterChip(selected = r == range, onClick = { range = r }, label = { Text(stringResource(r.label)) })
+            }
+        }
+        when {
+            d == null -> CircularProgressIndicator(Modifier.padding(24.dp))
+            d.points.size < 2 -> Text(stringResource(Res.string.history_empty), modifier = Modifier.padding(vertical = 16.dp))
+            else -> ValueChart(d.points, currency)
+        }
+        if (d != null) {
+            Text(stringResource(Res.string.history_note), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+            Movers(stringResource(Res.string.biggest_rises), d.up, currency)
+            Movers(stringResource(Res.string.biggest_drops), d.down, currency)
+            if (d.up.isEmpty() && d.down.isEmpty()) {
+                Text(stringResource(Res.string.no_price_changes), style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 16.dp))
+            }
+            // Solo tiene sentido con algún mazo.
+            if (d.decks.any { it.first != null }) {
+                val noDeck = stringResource(Res.string.no_deck)
+                DeckValues(d.decks.map { (id, v) -> (ui.decks.firstOrNull { it.id == id }?.name ?: noDeck) to v }, currency)
+            }
+        }
+        Spacer(Modifier.size(16.dp))
+    }
+}
+
+/** Una barra por mazo, proporcional a su valor. */
+@Composable
+private fun DeckValues(decks: List<Pair<String, Double>>, currency: Currency) {
+    Text(stringResource(Res.string.value_by_deck), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+    val max = decks.maxOf { it.second }.coerceAtLeast(0.01)
+    val bar = MaterialTheme.colorScheme.primary
+    val track = MaterialTheme.colorScheme.surfaceVariant
+    decks.forEach { (name, value) ->
+        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+            Row {
+                Text(name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(formatPrice(value, currency), fontWeight = FontWeight.Bold)
+            }
+            Canvas(Modifier.fillMaxWidth().height(8.dp).padding(top = 2.dp)) {
+                drawRoundRect(track, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2))
+                drawRoundRect(bar, size = size.copy(width = (size.width * (value / max)).toFloat().coerceAtLeast(size.height)),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2))
             }
         }
     }
@@ -114,7 +153,7 @@ private fun ValueChart(points: List<CollectionStore.ValuePoint>, currency: Curre
     val change = shown.value - first.value
 
     Column(Modifier.padding(top = 12.dp)) {
-        Text(formatPrice(shown.value, currency), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(formatPrice(shown.value, currency), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(
             "${signed(change, currency)} (${percent(change, first.value)}) · ${longDate(shown.day)} · ${cardsLabel(shown.cards)}",
             color = if (change >= 0) UP else DOWN, style = MaterialTheme.typography.bodyMedium,

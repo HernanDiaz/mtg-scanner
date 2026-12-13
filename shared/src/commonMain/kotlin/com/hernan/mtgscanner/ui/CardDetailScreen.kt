@@ -2,6 +2,15 @@ package com.hernan.mtgscanner.ui
 
 import org.jetbrains.compose.resources.StringResource
 import com.hernan.mtgscanner.data.CollectionGroup
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -81,6 +90,7 @@ data class CopyPhoto(val path: String, val entryId: Long, val group: CollectionG
  * desde la colección, también sus copias ([groups]), cada grupo con su botón de editar.
  */
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 fun CardDetailDialog(
     printing: CardPrinting,
     /** Las copias de esta impresión, por grupos (estado, idioma, foil, mazo); vacío = fuera de la colección. */
@@ -115,118 +125,168 @@ fun CardDetailDialog(
         WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize().padding(bottom = bottomBar).verticalScroll(rememberScrollState()).padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(printing.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f))
-                    IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, stringResource(Res.string.close)) }
-                }
-                Text(
-                    listOfNotNull(printing.setName, "${printing.setCode.uppercase()} #${printing.collectorNumber}",
-                        printing.releasedAt?.take(4), printing.rarity?.let { rarityLabel(it) }).joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+            Column(Modifier.fillMaxSize().padding(bottom = bottomBar)) {
+                var bigImage by remember(printing.id) { mutableStateOf(false) }
+                val twoFaced = (details?.faces?.size ?: 0) > 1
+                // Pestañas: tus copias (si la tienes), precios y el texto de la carta.
+                val tabs = buildList { if (groups.isNotEmpty()) add(SheetTab.COPIES); add(SheetTab.PRICES); add(SheetTab.CARD) }
+                var tab by remember(printing.id, groups.isNotEmpty()) { mutableStateOf(tabs.first()) }
 
-                CardImage(printing, twoFaced = (details?.faces?.size ?: 0) > 1)
-
-                // En tu colección
-                if (groups.isNotEmpty()) {
-                    Section(stringResource(Res.string.in_your_collection))
-                    val parts = listOfNotNull(
-                        stringResource(Res.string.copies_of_edition, groups.sumOf { it.quantity }),
-                        sheet?.let { stringResource(Res.string.copies_of_card, it.copiesOfCard) },
-                    )
-                    Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
-                    Column(Modifier.padding(top = 6.dp)) {
-                        groups.forEach { g ->
-                            HorizontalDivider()
-                            CopiesRow(g, deckName(g.deckId), currency, onClick = { onEditGroup(g, null) })
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
+                    // Cabecera: la imagen pequeña (se amplía al tocarla), el nombre y el precio.
+                    Row(verticalAlignment = Alignment.Top) {
+                        Box(Modifier.width(104.dp).aspectRatio(63f / 88f).clip(RoundedCornerShape(6.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant).clickable { bigImage = true }) {
+                            AsyncImage(model = printing.normalImageUrl, contentDescription = printing.name,
+                                contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                         }
-                        HorizontalDivider()
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            Row(verticalAlignment = Alignment.Top) {
+                                Text(printing.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f))
+                                IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                                    Icon(Icons.Default.Close, stringResource(Res.string.close))
+                                }
+                            }
+                            Text(
+                                listOfNotNull(printing.setName, "${printing.setCode.uppercase()} #${printing.collectorNumber}",
+                                    printing.releasedAt?.take(4), printing.rarity?.let { rarityLabel(it) }).joinToString(" · "),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            val foil = groups.firstOrNull()?.foil ?: false
+                            val unit = groups.firstOrNull()?.unitPrice ?: printing.prices.of(currency, foil)
+                            Text(formatPrice(unit, currency), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(top = 8.dp))
+                            if (groups.isNotEmpty()) {
+                                val n = groups.sumOf { it.quantity }
+                                val total = groups.sumOf { (it.unitPrice ?: 0.0) * it.quantity }
+                                Text("${cardsLabel(n)} = ${formatPrice(total, currency)}", style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                     }
-                    onReportWrong?.let { TextButton(onClick = it) { Text(stringResource(Res.string.report_wrong_card)) } }
-                    // Fotos de las copias, tal como se escanearon (ver CardPhotos), con el grupo
-                    // de cada una; tocar una edita esa copia.
-                    val photos = sheet?.photos.orEmpty()
-                    if (photos.isNotEmpty()) {
-                        Text(
-                            pluralStringResource(Res.plurals.your_photos, photos.size, photos.size),
-                            style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
-                        )
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            photos.forEach { ph ->
-                                // Solo las fotos de grupos que siguen en la ficha (al editar cambian).
-                                val g = groups.firstOrNull { it == ph.group } ?: return@forEach
-                                Column(Modifier.width(IntrinsicSize.Min).clickable { onEditGroup(g, ph.entryId) }) {
-                                    AsyncImage(
-                                        model = ph.path.toPath(), contentDescription = stringResource(Res.string.your_photo),
-                                        contentScale = ContentScale.Fit,
-                                        modifier = Modifier.height(320.dp).clip(RoundedCornerShape(8.dp)),
-                                    )
-                                    Text(copyLabel(g, deckName(g.deckId)), style = MaterialTheme.typography.bodySmall,
-                                        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+
+                    TabRow(selectedTabIndex = tabs.indexOf(tab), modifier = Modifier.padding(top = 12.dp)) {
+                        tabs.forEach { t ->
+                            Tab(selected = t == tab, onClick = { tab = t }, text = {
+                                Text(when (t) {
+                                    SheetTab.COPIES -> stringResource(Res.string.tab_copies, groups.sumOf { it.quantity })
+                                    SheetTab.PRICES -> stringResource(Res.string.prices)
+                                    SheetTab.CARD -> stringResource(Res.string.tab_card)
+                                }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            })
+                        }
+                    }
+
+                    when (tab) {
+                        SheetTab.COPIES -> {
+                            val photos = sheet?.photos.orEmpty()
+                            Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                groups.forEach { g ->
+                                    // Cada grupo con sus fotos debajo: así se ve de qué estado es cada una.
+                                    OutlinedCard(Modifier.fillMaxWidth()) {
+                                        Column(Modifier.padding(horizontal = 8.dp)) {
+                                            CopiesRow(g, deckName(g.deckId), currency, onClick = { onEditGroup(g, null) })
+                                            val mine = photos.filter { it.group == g }
+                                            if (mine.isNotEmpty()) {
+                                                Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp),
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                    mine.forEach { ph ->
+                                                        AsyncImage(
+                                                            model = ph.path.toPath(), contentDescription = stringResource(Res.string.your_photo),
+                                                            contentScale = ContentScale.Fit,
+                                                            modifier = Modifier.height(110.dp).clip(RoundedCornerShape(6.dp))
+                                                                .clickable { onEditGroup(g, ph.entryId) },
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if (photos.isNotEmpty()) {
+                                    Text(stringResource(Res.string.photo_tap_hint), style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                sheet?.copiesOfCard?.takeIf { it > groups.sumOf { g -> g.quantity } }?.let {
+                                    Text(stringResource(Res.string.copies_of_card, it), style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                        SheetTab.PRICES -> Column(Modifier.padding(top = 12.dp)) {
+                            val p = sheet?.prices
+                            if (sheet == null) {
+                                CircularProgressIndicator(Modifier.size(24.dp))
+                            } else {
+                                PriceTable(p, printing, currency)
+                                Text(
+                                    if (p == null || p.updatedAt == 0L) stringResource(Res.string.prices_from_catalog)
+                                    else stringResource(Res.string.prices_updated_at, formatDateTime(p.updatedAt)),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                            }
+                        }
+                        // Texto y legalidad (de Scryfall, con conexión)
+                        SheetTab.CARD -> Column(Modifier.padding(top = 12.dp)) {
+                            when (detailsState) {
+                                DetailsState.LOADING -> CircularProgressIndicator(Modifier.size(24.dp))
+                                DetailsState.OFFLINE -> Text(stringResource(Res.string.details_offline), style = MaterialTheme.typography.bodySmall)
+                                DetailsState.READY -> details?.let { d ->
+                                    d.faces.forEachIndexed { i, f ->
+                                        if (i > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                                        FaceText(f, showName = d.faces.size > 1)
+                                    }
+                                    Section(stringResource(Res.string.legality))
+                                    Legalities(d.legalities)
                                 }
                             }
                         }
                     }
                 }
 
-                // Precios
-                Section(stringResource(Res.string.prices))
-                val p = sheet?.prices
-                if (sheet == null) {
-                    CircularProgressIndicator(Modifier.size(24.dp))
-                } else {
-                    PriceTable(p, printing, currency)
-                    Text(
-                        if (p == null || p.updatedAt == 0L) stringResource(Res.string.prices_from_catalog)
-                        else stringResource(Res.string.prices_updated_at,
-                            formatDateTime(p.updatedAt)),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
-                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Acciones, siempre a mano.
+                HorizontalDivider()
+                FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = {
                         open(details?.cardmarketUrl
                             ?: "https://www.cardmarket.com/en/Magic/Products/Search?searchString=" + printing.name.encodeURLParameter())
-                    }) { Text("Cardmarket") }
+                    }, contentPadding = ACTION_PADDING) { Text("Cardmarket") }
                     OutlinedButton(onClick = {
                         open(details?.scryfallUrl ?: "https://scryfall.com/card/${printing.setCode}/${printing.collectorNumber.encodeURLParameter()}")
-                    }) { Text("Scryfall") }
-                }
-                onAddWish?.let { add ->
-                    var done by remember(printing.id) { mutableStateOf(false) }
-                    OutlinedButton(onClick = { add(); done = true }, enabled = !done, modifier = Modifier.padding(top = 4.dp)) {
-                        Text(stringResource(if (done) Res.string.added_to_wishlist_short else Res.string.add_to_wishlist))
+                    }, contentPadding = ACTION_PADDING) { Text("Scryfall") }
+                    onAddWish?.let { add ->
+                        var done by remember(printing.id) { mutableStateOf(false) }
+                        OutlinedButton(onClick = { add(); done = true }, enabled = !done, contentPadding = ACTION_PADDING) {
+                            Icon(if (done) Icons.Default.Check else Icons.Default.FavoriteBorder, null, Modifier.size(18.dp))
+                            Spacer(Modifier.size(4.dp))
+                            Text(stringResource(if (done) Res.string.added_to_wishlist_short else Res.string.wishlist_short))
+                        }
+                    }
+                    onReportWrong?.let {
+                        OutlinedButton(onClick = it, contentPadding = ACTION_PADDING) {
+                            Icon(Icons.Default.Email, null, Modifier.size(18.dp))
+                            Spacer(Modifier.size(4.dp))
+                            Text(stringResource(Res.string.report_short))
+                        }
                     }
                 }
 
-                // Texto y legalidad (de Scryfall, con conexión)
-                when (detailsState) {
-                    DetailsState.LOADING -> {
-                        Section(stringResource(Res.string.card_text))
-                        CircularProgressIndicator(Modifier.size(24.dp))
-                    }
-                    DetailsState.OFFLINE -> {
-                        Section(stringResource(Res.string.card_text))
-                        Text(stringResource(Res.string.details_offline), style = MaterialTheme.typography.bodySmall)
-                    }
-                    DetailsState.READY -> details?.let { d ->
-                        Section(stringResource(Res.string.card_text))
-                        d.faces.forEachIndexed { i, f ->
-                            if (i > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                            FaceText(f, showName = d.faces.size > 1)
-                        }
-                        Section(stringResource(Res.string.legality))
-                        Legalities(d.legalities)
+                if (bigImage) {
+                    Dialog(onDismissRequest = { bigImage = false }) {
+                        Column(Modifier.clickable { bigImage = false }) { CardImage(printing, twoFaced) }
                     }
                 }
-                Spacer(Modifier.size(24.dp))
             }
         }
     }
 }
+
+private enum class SheetTab { COPIES, PRICES, CARD }
+
+private val ACTION_PADDING = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
 
 private enum class DetailsState { LOADING, READY, OFFLINE }
 
