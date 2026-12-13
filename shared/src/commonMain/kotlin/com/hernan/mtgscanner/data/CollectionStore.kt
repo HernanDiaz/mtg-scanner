@@ -482,7 +482,7 @@ class CollectionStore(private val db: Db) : AutoCloseable {
     }
 
     /** Las [count] copias más recientes de un grupo, o las de [chosen] que sigan en él. */
-    private fun copyIds(group: CollectionGroup, count: Int, chosen: Collection<Long> = emptyList()): List<Long> =
+    fun copyIds(group: CollectionGroup, count: Int, chosen: Collection<Long> = emptyList()): List<Long> =
         readableDatabase.rawQuery(
             if (chosen.isEmpty()) "SELECT id FROM entries WHERE $GROUP_WHERE ORDER BY id DESC LIMIT $count"
             else "SELECT id FROM entries WHERE $GROUP_WHERE AND id IN (${chosen.joinToString(",")})",

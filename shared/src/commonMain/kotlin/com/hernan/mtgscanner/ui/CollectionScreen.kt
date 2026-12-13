@@ -475,6 +475,7 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
             title = group.name,
             subtitle = cardsLabel(count),
             load = { vm.optionsFor(group.name, group.art) },
+            photos = { vm.copiesPhotos(group, count, chosen) },
             currentId = group.cardId,
             currency = ui.currency,
             foil = group.foil,
@@ -493,6 +494,7 @@ fun CollectionScreen(vm: CollectionViewModel = LocalServices.current.let { s -> 
             title = group.name,
             subtitle = if (reviewing) stringResource(Res.string.reviewing_left, ui.pendingTotal) else null,
             load = { vm.optionsFor(group.name, group.art) },
+            photos = { vm.groupPhotos(group).map { it.path.toPath() } },
             currentId = group.cardId,
             currency = ui.currency,
             foil = group.foil,
@@ -866,7 +868,7 @@ private fun CopiesDialog(
 ) {
     var photos by remember { mutableStateOf<List<CopyPhoto>>(emptyList()) }
     LaunchedEffect(group) { photos = loadPhotos() }
-    var chosen by remember { mutableStateOf(setOfNotNull(initialChosen)) }
+    var chosen by remember { mutableStateOf(setOfNotNull(initialChosen?.takeIf { group.quantity > 1 })) }
     var countValue by remember { mutableStateOf(group.quantity) }
     var countText by remember { mutableStateOf(group.quantity.toString()) }
     fun setCount(n: Int) { countValue = n.coerceIn(1, group.quantity); countText = countValue.toString() }
@@ -902,16 +904,17 @@ private fun CopiesDialog(
         title = { Text(group.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                // Cuáles: tocando sus fotos (si hay más de una copia y alguna tiene foto).
-                if (group.quantity > 1 && photos.isNotEmpty()) {
-                    Text(stringResource(Res.string.pick_by_photo), style = MaterialTheme.typography.bodySmall,
+                // Las fotos de las copias; con varias, se eligen cuáles cambiar tocándolas.
+                val canPick = group.quantity > 1
+                if (photos.isNotEmpty()) {
+                    if (canPick) Text(stringResource(Res.string.pick_by_photo), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         photos.forEach { ph ->
                             val on = ph.entryId in chosen
                             Box(Modifier.clip(RoundedCornerShape(6.dp))
                                 .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(6.dp))
-                                .clickable { chosen = if (on) chosen - ph.entryId else chosen + ph.entryId }) {
+                                .clickable(enabled = canPick) { chosen = if (on) chosen - ph.entryId else chosen + ph.entryId }) {
                                 AsyncImage(model = ph.path.toPath(), contentDescription = stringResource(Res.string.your_photo),
                                     contentScale = ContentScale.Fit, modifier = Modifier.height(120.dp))
                                 if (on) Icon(Icons.Default.Check, null, Modifier.align(Alignment.TopEnd).padding(4.dp).size(22.dp)
@@ -1112,10 +1115,14 @@ internal fun PrintingPicker(
     onConfirm: (() -> Unit)?,
     onPick: (CardPrinting) -> Unit,
     onDismiss: () -> Unit,
+    /** Fotos de las copias que se revisan o cambian (rutas o JPEG), para saber cuáles son. */
+    photos: suspend () -> List<Any> = { emptyList() },
 ) {
     var options by remember(title, currentId) { mutableStateOf<List<PrintingOption>?>(null) }
     var query by remember(title, currentId) { mutableStateOf("") }
+    var shots by remember(title, currentId) { mutableStateOf<List<Any>>(emptyList()) }
     LaunchedEffect(title, currentId) { options = load() }
+    LaunchedEffect(title, currentId) { shots = runCatching { photos() }.getOrDefault(emptyList()) }
 
     // Dentro del diálogo no llegan los márgenes de las barras del sistema: se miden fuera. El
     // diálogo empieza bajo la barra de estado pero mide toda la pantalla: sobra también ese alto.
@@ -1131,6 +1138,15 @@ internal fun PrintingPicker(
                         subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = REVIEW_COLOR) }
                     }
                     IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, stringResource(Res.string.close)) }
+                }
+
+                if (shots.isNotEmpty()) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        shots.forEach { model ->
+                            AsyncImage(model = model, contentDescription = stringResource(Res.string.your_photo),
+                                contentScale = ContentScale.Fit, modifier = Modifier.height(180.dp).clip(RoundedCornerShape(8.dp)))
+                        }
+                    }
                 }
 
                 val list = options

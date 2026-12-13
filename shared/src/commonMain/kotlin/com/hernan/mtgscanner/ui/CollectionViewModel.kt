@@ -425,6 +425,11 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
     /** Las fotos de las copias de un grupo, para elegir a cuáles cambiar. */
     suspend fun groupPhotos(group: CollectionGroup): List<CopyPhoto> = withContext(Dispatchers.IO) { photosOf(listOf(group)) }
 
+    /** Las fotos de las copias que se van a cambiar (ver [CollectionStore.copyIds]). */
+    suspend fun copiesPhotos(group: CollectionGroup, count: Int, chosen: Collection<Long>): List<Any> = withContext(Dispatchers.IO) {
+        app.cardPhotos?.of(store.copyIds(group, count, chosen))?.map { it.toPath() }.orEmpty()
+    }
+
     private fun photosOf(groups: List<CollectionGroup>): List<CopyPhoto> {
         val photos = app.cardPhotos ?: return emptyList()
         return groups.flatMap { g -> photos.byEntry(store.entryIds(g)).map { (id, path) -> CopyPhoto(path, id, g) } }

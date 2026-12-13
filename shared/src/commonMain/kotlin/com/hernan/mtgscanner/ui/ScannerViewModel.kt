@@ -210,6 +210,9 @@ class ScannerViewModel(private val app: AppServices) : ViewModel() {
     /** Foto (JPEG) de la última carta añadida y su entrada, para informar de un error. */
     @Volatile private var lastPhoto: Pair<Long, ByteArray>? = null
 
+    /** La foto de la última carta escaneada (JPEG), para verla al corregir su edición. */
+    fun lastPhotos(): List<Any> = listOfNotNull(lastPhoto?.takeIf { it.first == _ui.value.lastAdded?.entryId }?.second)
+
     /** Informar de que la última carta escaneada no es la que se ha reconocido (con su foto). */
     fun reportLast() {
         val last = _ui.value.lastAdded ?: return

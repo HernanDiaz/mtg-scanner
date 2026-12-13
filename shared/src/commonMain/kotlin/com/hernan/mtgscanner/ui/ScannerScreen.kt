@@ -149,7 +149,7 @@ fun ScannerScreen(vm: ScannerViewModel = LocalServices.current.let { s -> viewMo
     if (pickingEdition && last != null) {
         PrintingPicker(
             title = last.printing.name, subtitle = null,
-            load = { vm.editionOptions(last) },
+            load = { vm.editionOptions(last) }, photos = { vm.lastPhotos() },
             currentId = last.printing.id, currency = currency, foil = last.foil, lang = last.lang,
             onLangChange = vm::setLastLanguage,
             onConfirm = if (last.needsReview) { { vm.confirmLast(); pickingEdition = false } } else null,
