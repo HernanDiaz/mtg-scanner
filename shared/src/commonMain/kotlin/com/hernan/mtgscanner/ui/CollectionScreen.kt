@@ -55,11 +55,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -93,6 +96,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -112,11 +116,38 @@ import org.jetbrains.compose.resources.getString
 
 private val REVIEW_COLOR = Color(0xFFFFB74D)
 
-/** Idiomas que se pueden asignar a una carta de la colección. */
-private val LANGUAGES = listOf(
-    "en" to Res.string.lang_en, "es" to Res.string.lang_es, "fr" to Res.string.lang_fr,
-    "de" to Res.string.lang_de, "it" to Res.string.lang_it, "pt" to Res.string.lang_pt,
-)
+/** Idiomas que se pueden asignar a una carta de la colección: los más comunes, a la vista. */
+private val LANGUAGES = listOf("en", "es", "fr", "de", "it", "pt")
+/** Los demás en que se imprimen cartas, en un desplegable ("Otro idioma"). */
+private val MORE_LANGUAGES = listOf("ja", "ko", "ru", "zhs", "zht")
+
+/**
+ * Elegir el idioma de una carta: seis chips y "Otro idioma" con el resto (con todos a la
+ * vista ocuparían tres filas encima de la lista de ediciones).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LanguageChips(lang: String, onChange: (String) -> Unit, spacing: Dp = 8.dp) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing)) {
+        LANGUAGES.forEach { code ->
+            FilterChip(selected = lang == code, onClick = { onChange(code) }, label = { Text(languageName(code)) })
+        }
+        Box {
+            var open by remember { mutableStateOf(false) }
+            val other = lang.takeIf { it !in LANGUAGES }
+            FilterChip(
+                selected = other != null, onClick = { open = true },
+                label = { Text(if (other != null) languageName(other) else stringResource(Res.string.other_language)) },
+                trailingIcon = { Icon(Icons.Default.ArrowDropDown, null, Modifier.size(18.dp)) },
+            )
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                MORE_LANGUAGES.forEach { code ->
+                    DropdownMenuItem(text = { Text(languageName(code)) }, onClick = { open = false; onChange(code) })
+                }
+            }
+        }
+    }
+}
 
 private val SORTS = listOf(
     CollectionStore.Sort.RECENT to Res.string.sort_recent,
@@ -166,6 +197,8 @@ fun CollectionScreen(
     /** Filas seleccionadas (por su carta); vacío = sin modo selección. */
     var selected by remember { mutableStateOf(emptySet<String>()) }
     var confirmDelete by remember { mutableStateOf<List<CollectionGroup>?>(null) }
+    /** El borrado es el de Ajustes: toda la colección, no lo que se ve. */
+    var deletingAll by remember { mutableStateOf(false) }
     var movingMany by remember { mutableStateOf<List<CollectionGroup>?>(null) }
     val autoBackup by vm.autoBackup.collectAsStateWithLifecycle()
     val autoBackupLauncher = rememberCreateDocument("text/csv") { uri -> vm.enableAutoBackup(uri) }
@@ -193,23 +226,34 @@ fun CollectionScreen(
         if (next == null) reviewing = false
     }
 
+    // El texto de la búsqueda vive aquí y el filtro lo sigue: si el campo mostrara el del estado
+    // (que llega un instante después), en iPhone el cursor volvería atrás al escribir
+    // ("sandra" -> "andras").
+    var query by remember { mutableStateOf(ui.filter.query) }
+    fun clearFilters() { query = ""; vm.clearFilters() }
+
     val selectedGroups = ui.cards.filter { it.cardId in selected }.flatMap { it.groups }
     PlatformBackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
 
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         if (selected.isNotEmpty()) {
+            // Dos filas: cuántas hay (con sitio para leerlo entero) y las acciones, como botones.
             Surface(color = MaterialTheme.colorScheme.primaryContainer) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { selected = emptySet() }) { Icon(Icons.Default.Close, stringResource(Res.string.cancel)) }
                     Text(
                         stringResource(Res.string.selected_count, selectedGroups.size, cardsLabel(selectedGroups.sumOf { it.quantity })),
-                        Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                     )
                     TextButton(onClick = { selected = ui.cards.map { it.cardId }.toSet() }) { Text(stringResource(Res.string.select_all)) }
+                }
+                FlowRow(Modifier.padding(start = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box {
                         var open by remember { mutableStateOf(false) }
-                        TextButton(onClick = { open = true }, enabled = selectedGroups.isNotEmpty()) {
+                        FilledTonalButton(onClick = { open = true }, enabled = selectedGroups.isNotEmpty()) {
+                            Icon(AppIcons.Sell, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp))
                             Text(stringResource(Res.string.condition_label))
                         }
                         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -224,12 +268,18 @@ fun CollectionScreen(
                             }
                         }
                     }
-                    TextButton(onClick = { movingMany = selectedGroups }, enabled = selectedGroups.isNotEmpty()) {
+                    FilledTonalButton(onClick = { movingMany = selectedGroups }, enabled = selectedGroups.isNotEmpty()) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp))
                         Text(stringResource(Res.string.move))
                     }
-                    IconButton(onClick = { confirmDelete = selectedGroups }, enabled = selectedGroups.isNotEmpty()) {
-                        Icon(Icons.Default.Delete, stringResource(Res.string.delete))
+                    Button(
+                        onClick = { confirmDelete = selectedGroups; deletingAll = false }, enabled = selectedGroups.isNotEmpty(),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    ) {
+                        Icon(Icons.Default.Delete, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp))
+                        Text(stringResource(Res.string.delete))
                     }
+                }
                 }
             }
         }
@@ -274,10 +324,6 @@ fun CollectionScreen(
                     ) { Text(stringResource(Res.string.review_editions, ui.pendingTotal)) }
                 }
 
-                // El texto vive aquí y el filtro lo sigue: si el campo mostrara el del estado (que
-                // llega un instante después), en iPhone el cursor volvería atrás al escribir
-                // ("sandra" -> "andras").
-                var query by remember { mutableStateOf(ui.filter.query) }
                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextInput(
                     value = query, onValueChange = { query = it; vm.setQuery(it) }, singleLine = true,
@@ -418,15 +464,28 @@ fun CollectionScreen(
                     // Primera vez: cómo empezar.
                     WelcomeGuide(onScan = onOpenScan, onImport = importLauncher)
                 } else {
-                    Text(
-                        if (currentDeck != null && onlyDeck) stringResource(Res.string.empty_deck) else stringResource(Res.string.no_match),
-                        modifier = Modifier.padding(24.dp),
-                    )
+                    Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        val deckEmpty = currentDeck != null && onlyDeck
+                        Text(if (deckEmpty) stringResource(Res.string.empty_deck) else stringResource(Res.string.no_match))
+                        // Sin resultados por los filtros o la búsqueda: quitarlos de una vez.
+                        if (!deckEmpty) {
+                            OutlinedButton(onClick = ::clearFilters, modifier = Modifier.padding(top = 12.dp)) {
+                                Icon(Icons.Default.Close, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp))
+                                Text(stringResource(Res.string.clear_filters))
+                            }
+                        }
+                    }
                 }
             }
         }
         // Abajo, sitio para que el botón de añadir no tape la última carta.
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
+        // Si aparece otra carta arriba (añadida, editada, otro orden o filtro), la lista se quedaba
+        // en la que era la primera y la nueva quedaba oculta encima, como si no estuviera: estando
+        // arriba del todo, se vuelve arriba.
+        val listState = rememberLazyListState()
+        val firstKey = ui.cards.firstOrNull()?.cardId
+        LaunchedEffect(firstKey) { if (listState.firstVisibleItemIndex <= 1) listState.scrollToItem(0) }
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 88.dp)) {
             items(ui.cards, key = { it.cardId }) { row ->
                 val key = row.cardId
                 val single = row.groups.singleOrNull()
@@ -542,7 +601,7 @@ fun CollectionScreen(
             onConditionPricing = { showSettings = false; showConditionPricing = true },
             onLanguage = { showSettings = false; showLanguage = true },
             onFeedback = { showSettings = false; vm.sendFeedback() },
-            onDeleteAll = { showSettings = false; confirmDelete = ui.groups },
+            onDeleteAll = { showSettings = false; scope.launch { deletingAll = true; confirmDelete = vm.allGroups() } },
             onDismiss = { showSettings = false },
         )
     }
@@ -595,10 +654,15 @@ fun CollectionScreen(
         )
     }
     confirmDelete?.let { targets ->
+        val cards = cardsLabel(targets.sumOf { it.quantity })
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
-            title = { Text(stringResource(Res.string.delete_question, cardsLabel(targets.sumOf { it.quantity }))) },
-            text = { Text(stringResource(Res.string.delete_explain, scopeLabel)) },
+            title = {
+                Text(if (deletingAll) stringResource(Res.string.delete_all_title) else stringResource(Res.string.delete_question, cards))
+            },
+            text = {
+                Text(if (deletingAll) stringResource(Res.string.delete_all_explain, cards) else stringResource(Res.string.delete_explain, scopeLabel))
+            },
             confirmButton = {
                 Button(onClick = { vm.deleteGroups(targets); confirmDelete = null; selected = emptySet() },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
@@ -994,11 +1058,7 @@ private fun CopiesDialog(
                     CONDITIONS.forEach { c -> FilterChip(selected = condition == c, onClick = { condition = c }, label = { Text(c) }) }
                 }
                 Text(stringResource(Res.string.language), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    LANGUAGES.forEach { (code, label) ->
-                        FilterChip(selected = lang == code, onClick = { lang = code }, label = { Text(stringResource(label)) })
-                    }
-                }
+                LanguageChips(lang, onChange = { lang = it }, spacing = 6.dp)
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (foilChoice) FilterChip(selected = foil, onClick = { foil = !foil }, label = { Text(stringResource(Res.string.foil)) })
                     if (decks.isNotEmpty()) Box {
@@ -1160,6 +1220,8 @@ internal fun PrintingPicker(
     onDismiss: () -> Unit,
     /** Fotos de las copias que se revisan o cambian (rutas o JPEG), para saber cuáles son. */
     photos: suspend () -> List<Any> = { emptyList() },
+    /** Sin elegir idioma (la lista de deseos no lo guarda). */
+    chooseLanguage: Boolean = true,
 ) {
     var options by remember(title, currentId) { mutableStateOf<List<PrintingOption>?>(null) }
     var query by remember(title, currentId) { mutableStateOf("") }
@@ -1217,11 +1279,9 @@ internal fun PrintingPicker(
                 }
 
                 // Seis idiomas no caben en una fila: pasan a la siguiente.
-                Text(stringResource(Res.string.language), style = MaterialTheme.typography.bodySmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LANGUAGES.forEach { (code, label) ->
-                        FilterChip(selected = lang == code, onClick = { onLangChange(code) }, label = { Text(stringResource(label)) })
-                    }
+                if (chooseLanguage) {
+                    Text(stringResource(Res.string.language), style = MaterialTheme.typography.bodySmall)
+                    LanguageChips(lang, onChange = onLangChange)
                 }
                 TextInput(
                     value = query, onValueChange = { query = it }, singleLine = true,
@@ -1294,37 +1354,78 @@ private fun fold(s: String) = nfkd(s)
 /** Añadir una carta buscándola por nombre (para las que el escáner no lee). */
 @Composable
 private fun ManualAddDialog(vm: CollectionViewModel, currency: Currency, onDismiss: () -> Unit) {
+    AddCardDialog(
+        search = vm::searchNames, options = { vm.optionsFor(it, null) }, languageOf = vm::languageOfName,
+        currency = currency, onAdd = { p, lang -> vm.addManual(p, foil = false, lang = lang) }, onDismiss = onDismiss,
+    )
+}
+
+/**
+ * Buscar una carta por su nombre (en inglés o traducido) y elegir la edición; al elegirla se
+ * añade ([onAdd]), se dice cuál y se puede seguir con otra. Si el nombre escrito es una
+ * traducción ("Contrahechizo"), ese idioma sale ya elegido.
+ */
+@Composable
+internal fun AddCardDialog(
+    search: suspend (String) -> List<String>,
+    options: suspend (String) -> List<PrintingOption>,
+    languageOf: suspend (String) -> String?,
+    currency: Currency,
+    onAdd: (CardPrinting, lang: String) -> Unit,
+    onDismiss: () -> Unit,
+    title: String = stringResource(Res.string.add_card),
+    chooseLanguage: Boolean = true,
+) {
+    val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf(emptyList<String>()) }
     var chosen by remember { mutableStateOf<String?>(null) }
     var lang by remember { mutableStateOf("en") }
+    var added by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(query) {
         delay(150)
-        results = if (query.length >= 2) vm.searchNames(query) else emptyList()
+        results = if (query.length >= 2) search(query) else emptyList()
     }
 
     val name = chosen
     if (name != null) {
         PrintingPicker(
             title = name, subtitle = stringResource(Res.string.choose_edition_to_add),
-            load = { vm.optionsFor(name, null) }, currentId = null, currency = currency, foil = false,
+            load = { options(name) }, currentId = null, currency = currency, foil = false,
             lang = lang, onLangChange = { lang = it }, onConfirm = null,
-            onPick = { vm.addManual(it, foil = false, lang = lang); chosen = null },
+            onPick = { p ->
+                onAdd(p, lang)
+                added = "${p.name} (${p.setCode.uppercase()} #${p.collectorNumber})"
+                chosen = null
+            },
             onDismiss = { chosen = null },
+            chooseLanguage = chooseLanguage,
         )
         return
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.add_card)) },
+        title = { Text(title) },
         text = {
             Column {
-                TextInput(value = query, onValueChange = { query = it }, singleLine = true,
+                TextInput(value = query, onValueChange = { query = it; added = null }, singleLine = true,
                     label = { Text(stringResource(Res.string.card_name_hint)) }, modifier = Modifier.fillMaxWidth())
+                added?.let {
+                    Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Check, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(Res.string.added_card, it), Modifier.padding(start = 6.dp),
+                            color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(results) { n ->
-                        Text(n, Modifier.fillMaxWidth().clickable { chosen = n }.padding(vertical = 10.dp))
+                        Text(n, Modifier.fillMaxWidth().clickable {
+                            scope.launch {
+                                lang = languageOf(query) ?: "en"
+                                chosen = n
+                            }
+                        }.padding(vertical = 10.dp))
                     }
                 }
             }

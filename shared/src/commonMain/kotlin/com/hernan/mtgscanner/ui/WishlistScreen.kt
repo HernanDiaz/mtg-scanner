@@ -21,7 +21,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -67,7 +70,9 @@ fun WishlistScreen(vm: WishlistViewModel = LocalServices.current.let { s -> view
     val ui by vm.ui.collectAsStateWithLifecycle()
     var checking by remember { mutableStateOf(false) }
     var viewing by remember { mutableStateOf<CollectionStore.Wish?>(null) }
+    var adding by remember { mutableStateOf(false) }
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         Surface(tonalElevation = 2.dp) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
@@ -83,12 +88,27 @@ fun WishlistScreen(vm: WishlistViewModel = LocalServices.current.let { s -> view
                 Text(stringResource(Res.string.wishlist_empty), modifier = Modifier.padding(24.dp))
             }
         }
-        LazyColumn(Modifier.fillMaxSize()) {
+        // Abajo, sitio para que el botón de añadir no tape la última carta.
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
             items(ui.items, key = { it.name }) { w ->
                 WishRow(w, ui.currency, onClick = { viewing = w }, onQuantity = { vm.setQuantity(w.name, it) })
                 HorizontalDivider()
             }
         }
+    }
+    // Apuntar una carta que no tienes, como en la colección.
+    ExtendedFloatingActionButton(
+        onClick = { adding = true },
+        icon = { Icon(Icons.Default.Add, null) },
+        text = { Text(stringResource(Res.string.add_card)) },
+        modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+    )
+    }
+    if (adding) {
+        AddCardDialog(
+            search = vm::searchNames, options = vm::optionsFor, languageOf = { null }, currency = ui.currency,
+            onAdd = { p, _ -> vm.addWish(p) }, onDismiss = { adding = false }, chooseLanguage = false,
+        )
     }
 
     viewing?.let { w ->

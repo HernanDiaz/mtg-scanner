@@ -77,7 +77,7 @@
     <string name="price_avg30">Moyenne sur 30 jours</string>
     <string name="price_avg30_desc">Moyenne des ventes du dernier mois : varie moins d’un jour à l’autre.</string>
     <string name="prices_updated">Prix mis à jour (%1$d cartes)</string>
-    <string name="prices_failed">Impossible de mettre à jour les prix : %1$s</string>
+    <string name="prices_failed">Impossible de mettre à jour les prix. Vérifiez la connexion Internet et réessayez.</string>
 
     <!-- Mazos -->
     <string name="delete_deck_question">Supprimer le deck %1$s ?</string>
@@ -250,7 +250,7 @@
     <string name="auto_backup_now">Sauvegarder maintenant</string>
     <string name="auto_backup_change">Choisir un autre fichier</string>
     <string name="auto_backup_disable">Désactiver</string>
-    <string name="auto_backup_restore">Pour la restaurer : ⋮ → Importer des cartes ou une sauvegarde → choisir le fichier → Remplacer.</string>
+    <string name="auto_backup_restore">Pour la restaurer : ⚙ Réglages → Importer des cartes ou une sauvegarde → choisir le fichier → Remplacer.</string>
     <string name="auto_backup_android">Android enregistre aussi les données de l’app (collection, decks, souhaits, historique) dans votre compte Google et les restaure si vous réinstallez l’app ou changez de téléphone, si la sauvegarde Android est activée.</string>
     <string name="auto_backup_explain_ios">Pendant que vous utilisez l’app, si votre collection a changé, elle enregistre une copie dans un fichier que vous choisissez une fois : dans iCloud Drive, un autre service de stockage ou sur l’iPhone.</string>
     <string name="auto_backup_ios">La sauvegarde iCloud de votre iPhone inclut aussi les données de l’app (collection, decks, souhaits, historique) si elle est activée.</string>
@@ -272,7 +272,7 @@
         <item quantity="other">Test · %1$d photos</item>
     </plurals>
     <string name="test_photos_capture">Enregistrer la photo</string>
-    <string name="selected_count">%1$d sélectionnées · %2$s</string>
+    <string name="selected_count">Sélection : %1$d · %2$s</string>
     <string name="select_all">Toutes</string>
     <string name="move">Déplacer</string>
     <string name="delete">Supprimer</string>
@@ -342,4 +342,14 @@
     <string name="welcome_step2">Vérifiez les doutes : si l’édition n’est pas sûre, la carte est marquée pour que vous la confirmiez.</string>
     <string name="welcome_step3">Organisez : créez des decks, filtrez et voyez sa valeur dans l’onglet Valeur.</string>
     <string name="start_scanning">Commencer à scanner</string>
+    <string name="clear_filters">Effacer les filtres</string>
+    <string name="delete_all_title">Supprimer toute la collection ?</string>
+    <string name="delete_all_explain">Toutes les cartes (%1$s) sont supprimées, y compris celles des decks. La liste de souhaits est conservée. Vous pouvez annuler juste après.</string>
+    <string name="added_card">Ajoutée : %1$s</string>
+    <string name="lang_ja">Japonais</string>
+    <string name="lang_ko">Coréen</string>
+    <string name="lang_ru">Russe</string>
+    <string name="lang_zhs">Chinois (simplifié)</string>
+    <string name="lang_zht">Chinois (traditionnel)</string>
+    <string name="other_language">Autre langue</string>
 </resources>

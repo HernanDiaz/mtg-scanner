@@ -1090,6 +1090,13 @@ class CollectionImportTest {
         assertEquals(listOf("modern", "legacy", "vintage"), check(bolt to 4).legalFormats())
         assertEquals(listOf("vintage"), check(bolt to 4, lotus to 1).legalFormats())
         assertEquals(emptyList<String>(), check(bolt to 4, lotus to 2).legalFormats()) // restringida con 2 copias
+        // Copias: en Commander una de cada; en los demás, cuatro; las básicas, las que quieras.
+        val boltCmd = bolt.copy(legality = bolt.legality or bits("commander" to 1))
+        assertEquals(listOf("modern", "legacy", "vintage", "commander"), check(boltCmd to 1).legalFormats())
+        assertEquals(listOf("modern", "legacy", "vintage"), check(boltCmd to 4).legalFormats())
+        assertEquals(emptyList<String>(), check(boltCmd to 5).legalFormats())
+        val island = card("Island", "m11", "234", "2010-07-16").copy(legality = bits("modern" to 1, "commander" to 1))
+        assertEquals(listOf("modern", "commander"), check(island to 30).legalFormats())
         assertEquals(com.hernan.mtgscanner.data.Legality.Status.BANNED, L.status(lotus.legality, "legacy"))
         assertFalse(L.playable(lotus.legality, "legacy"))
     }

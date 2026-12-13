@@ -77,7 +77,7 @@
     <string name="price_avg30">Média de 30 dias</string>
     <string name="price_avg30_desc">Média das vendas do último mês: muda menos de um dia para o outro.</string>
     <string name="prices_updated">Preços atualizados (%1$d cartas)</string>
-    <string name="prices_failed">Não foi possível atualizar os preços: %1$s</string>
+    <string name="prices_failed">Não foi possível atualizar os preços. Verifique a conexão com a internet e tente de novo.</string>
 
     <!-- Mazos -->
     <string name="delete_deck_question">Excluir o deck %1$s?</string>
@@ -250,7 +250,7 @@
     <string name="auto_backup_now">Fazer backup agora</string>
     <string name="auto_backup_change">Escolher outro arquivo</string>
     <string name="auto_backup_disable">Desativar</string>
-    <string name="auto_backup_restore">Para restaurar: ⋮ → Importar cartas ou backup → escolher o arquivo → Substituir.</string>
+    <string name="auto_backup_restore">Para restaurar: ⚙ Ajustes → Importar cartas ou backup → escolher o arquivo → Substituir.</string>
     <string name="auto_backup_android">O Android também salva os dados do app (coleção, decks, desejos, histórico) na sua conta do Google e os recupera ao reinstalar o app ou trocar de celular, se o backup do Android estiver ativado.</string>
     <string name="auto_backup_explain_ios">Enquanto você usa o app, se a sua coleção mudou, ele salva uma cópia em um arquivo que você escolhe uma vez: no iCloud Drive, em outro serviço de armazenamento ou no iPhone.</string>
     <string name="auto_backup_ios">O backup do iCloud do seu iPhone também inclui os dados do app (coleção, decks, desejos, histórico), se estiver ativado.</string>
@@ -272,7 +272,7 @@
         <item quantity="other">Teste · %1$d fotos</item>
     </plurals>
     <string name="test_photos_capture">Salvar foto</string>
-    <string name="selected_count">%1$d selecionadas · %2$s</string>
+    <string name="selected_count">Selecionadas: %1$d · %2$s</string>
     <string name="select_all">Todas</string>
     <string name="move">Mover</string>
     <string name="delete">Excluir</string>
@@ -342,4 +342,14 @@
     <string name="welcome_step2">Revise as duvidosas: se a edição não estiver clara, a carta fica marcada para você confirmar.</string>
     <string name="welcome_step3">Organize: crie decks, filtre e veja quanto vale na aba Valor.</string>
     <string name="start_scanning">Começar a escanear</string>
+    <string name="clear_filters">Limpar filtros</string>
+    <string name="delete_all_title">Excluir toda a coleção?</string>
+    <string name="delete_all_explain">Todas as cartas (%1$s) são excluídas, inclusive as dos decks. A lista de desejos continua. Dá para desfazer logo em seguida.</string>
+    <string name="added_card">Adicionada: %1$s</string>
+    <string name="lang_ja">Japonês</string>
+    <string name="lang_ko">Coreano</string>
+    <string name="lang_ru">Russo</string>
+    <string name="lang_zhs">Chinês (simplificado)</string>
+    <string name="lang_zht">Chinês (tradicional)</string>
+    <string name="other_language">Outro idioma</string>
 </resources>

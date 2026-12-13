@@ -36,6 +36,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -144,11 +145,15 @@ fun ScannerScreen(vm: ScannerViewModel = LocalServices.current.let { s -> viewMo
                     FilledTonalButton(onClick = vm::captureFrame) { Text(stringResource(Res.string.test_photos_capture)) }
                 }
             }
+            // Fondo oscuro propio: sobre una imagen clara (una mesa blanca) no se leían.
+            val chipColors = FilterChipDefaults.filterChipColors(
+                containerColor = Color.Black.copy(alpha = 0.65f), labelColor = Color.White,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = ui.foil, onClick = vm::toggleFoil, label = { Text(stringResource(Res.string.foil)) })
-                FilterChip(selected = ui.torch, onClick = vm::toggleTorch, label = { Text(stringResource(Res.string.torch)) })
+                FilterChip(selected = ui.foil, onClick = vm::toggleFoil, label = { Text(stringResource(Res.string.foil)) }, colors = chipColors)
+                FilterChip(selected = ui.torch, onClick = vm::toggleTorch, label = { Text(stringResource(Res.string.torch)) }, colors = chipColors)
                 FilterChip(
-                    selected = ui.scanDeck != null, onClick = { choosingDeck = true },
+                    selected = ui.scanDeck != null, onClick = { choosingDeck = true }, colors = chipColors,
                     label = {
                         Text(ui.scanDeck?.let { stringResource(Res.string.deck_named, it.name) } ?: stringResource(Res.string.no_deck),
                             maxLines = 1, overflow = TextOverflow.Ellipsis)

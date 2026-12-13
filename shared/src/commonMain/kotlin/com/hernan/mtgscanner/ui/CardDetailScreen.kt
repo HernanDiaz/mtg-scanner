@@ -11,6 +11,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -157,7 +158,8 @@ fun CardDetailDialog(
                             val unit = groups.firstOrNull()?.unitPrice ?: printing.prices.of(currency, foil)
                             Text(formatPrice(unit, currency), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(top = 8.dp))
-                            if (groups.isNotEmpty()) {
+                            // Con una sola copia, el total es el mismo precio de arriba.
+                            if (groups.sumOf { it.quantity } > 1) {
                                 val n = groups.sumOf { it.quantity }
                                 val total = groups.sumOf { (it.unitPrice ?: 0.0) * it.quantity }
                                 Text("${cardsLabel(n)} = ${formatPrice(total, currency)}", style = MaterialTheme.typography.bodySmall,
@@ -173,7 +175,7 @@ fun CardDetailDialog(
                                     SheetTab.COPIES -> stringResource(Res.string.tab_copies, groups.sumOf { it.quantity })
                                     SheetTab.PRICES -> stringResource(Res.string.prices)
                                     SheetTab.CARD -> stringResource(Res.string.tab_card)
-                                }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }, maxLines = 2, textAlign = TextAlign.Center)
                             })
                         }
                     }

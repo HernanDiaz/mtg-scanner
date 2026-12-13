@@ -1,5 +1,7 @@
 package com.hernan.mtgscanner.ui
 
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -59,7 +61,11 @@ private val DOWN = Color(0xFFE57373)
  * subido o bajado y el valor de cada mazo.
  */
 @Composable
-fun ValueScreen(vm: CollectionViewModel = LocalServices.current.let { s -> viewModel { CollectionViewModel(s) } }) {
+fun ValueScreen(
+    vm: CollectionViewModel = LocalServices.current.let { s -> viewModel { CollectionViewModel(s) } },
+    /** Ir a la colección (ya filtrada por el mazo que se tocó). */
+    onOpenCollection: () -> Unit = {},
+) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val currency = ui.currency
     var range by remember { mutableStateOf(HistoryRange.MONTH) }
@@ -113,7 +119,8 @@ fun ValueScreen(vm: CollectionViewModel = LocalServices.current.let { s -> viewM
             // Solo tiene sentido con algún mazo.
             if (d.decks.any { it.first != null }) {
                 val noDeck = stringResource(Res.string.no_deck)
-                DeckValues(d.decks.map { (id, v) -> (ui.decks.firstOrNull { it.id == id }?.name ?: noDeck) to v }, currency)
+                DeckValues(d.decks.map { (id, v) -> Triple(id, ui.decks.firstOrNull { it.id == id }?.name ?: noDeck, v) }, currency,
+                    onOpen = { id -> vm.openDeck(id ?: CollectionStore.NO_DECK); onOpenCollection() })
             }
         }
         Spacer(Modifier.size(16.dp))
@@ -122,17 +129,20 @@ fun ValueScreen(vm: CollectionViewModel = LocalServices.current.let { s -> viewM
 
 /** Una barra por mazo, proporcional a su valor. */
 @Composable
-private fun DeckValues(decks: List<Pair<String, Double>>, currency: Currency) {
+private fun DeckValues(decks: List<Triple<Long?, String, Double>>, currency: Currency, onOpen: (Long?) -> Unit) {
     Text(stringResource(Res.string.value_by_deck), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
-    val max = decks.maxOf { it.second }.coerceAtLeast(0.01)
+    val max = decks.maxOf { it.third }.coerceAtLeast(0.01)
     val bar = MaterialTheme.colorScheme.primary
     val track = MaterialTheme.colorScheme.surfaceVariant
-    decks.forEach { (name, value) ->
-        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-            Row {
+    // Tocar un mazo lleva a sus cartas en la colección.
+    decks.forEach { (id, name, value) ->
+        Column(Modifier.fillMaxWidth().clickable { onOpen(id) }.padding(vertical = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(formatPrice(value, currency), fontWeight = FontWeight.Bold)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Canvas(Modifier.fillMaxWidth().height(8.dp).padding(top = 2.dp)) {
                 drawRoundRect(track, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2))

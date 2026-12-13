@@ -75,7 +75,7 @@
     <string name="price_avg30">30日平均</string>
     <string name="price_avg30_desc">先月の売買の平均: 日ごとの変動が小さくなります。</string>
     <string name="prices_updated">価格を更新しました (%1$d枚)</string>
-    <string name="prices_failed">価格を更新できませんでした: %1$s</string>
+    <string name="prices_failed">価格を更新できませんでした。インターネット接続を確認して、もう一度お試しください。</string>
 
     <!-- Mazos -->
     <string name="delete_deck_question">デッキ「%1$s」を削除しますか?</string>
@@ -247,7 +247,7 @@
     <string name="auto_backup_now">今すぐバックアップ</string>
     <string name="auto_backup_change">別のファイルを選ぶ</string>
     <string name="auto_backup_disable">オフにする</string>
-    <string name="auto_backup_restore">復元するには: ⋮ → カードまたはバックアップをインポート → ファイルを選ぶ → 置き換え。</string>
+    <string name="auto_backup_restore">復元するには: ⚙ 設定 → カードまたはバックアップをインポート → ファイルを選ぶ → 置き換え。</string>
     <string name="auto_backup_android">Androidのバックアップがオンなら、アプリのデータ (コレクション、デッキ、ほしい物、履歴) もGoogleアカウントに保存され、再インストールや機種変更の際に復元されます。</string>
     <string name="auto_backup_explain_ios">アプリを使っている間、コレクションに変更があれば、一度選んだファイル (iCloud Drive、他のストレージサービス、iPhone内) にコピーを保存します。</string>
     <string name="auto_backup_ios">iPhoneのiCloudバックアップがオンなら、アプリのデータ (コレクション、デッキ、ほしい物、履歴) も含まれます。</string>
@@ -337,4 +337,14 @@
     <string name="welcome_step2">あいまいなものを確認：エディションがはっきりしないカードは確認用に印が付きます。</string>
     <string name="welcome_step3">整理：デッキを作り、絞り込み、「価値」タブで価値を確認できます。</string>
     <string name="start_scanning">スキャンを始める</string>
+    <string name="clear_filters">フィルターを解除</string>
+    <string name="delete_all_title">コレクション全体を削除しますか？</string>
+    <string name="delete_all_explain">すべてのカード（%1$s）が削除されます。デッキ内のカードも含みます。ほしい物リストは残ります。直後なら元に戻せます。</string>
+    <string name="added_card">追加しました: %1$s</string>
+    <string name="lang_ja">日本語</string>
+    <string name="lang_ko">韓国語</string>
+    <string name="lang_ru">ロシア語</string>
+    <string name="lang_zhs">中国語（簡体字）</string>
+    <string name="lang_zht">中国語（繁体字）</string>
+    <string name="other_language">その他の言語</string>
 </resources>

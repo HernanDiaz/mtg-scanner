@@ -275,7 +275,7 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
             val guide = settings.priceKind.value != PriceKind.TREND
             val msg = runCatching { updater.updateAll(withCardmarketGuide = guide) }.fold(
                 onSuccess = { if (quiet) null else getString(Res.string.prices_updated, it) },
-                onFailure = { getString(Res.string.prices_failed, it.message.orEmpty()) },
+                onFailure = { getString(Res.string.prices_failed) },
             )
             _ui.update { it.copy(updatingPrices = false, message = msg ?: it.message) }
         }
@@ -296,6 +296,17 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
         settings.setPriceKind(k)
         if (k != PriceKind.TREND && _ui.value.summary.cards + _ui.value.pendingTotal > 0) updatePrices()
     }
+
+    /** Todas las filas de la colección, sin filtros (para borrarla entera desde Ajustes). */
+    suspend fun allGroups(): List<CollectionGroup> = withContext(Dispatchers.IO) {
+        store.groups(_ui.value.currency, CollectionFilter())
+    }
+
+    /** Ver solo las cartas de un mazo, sin otros filtros (desde Valor por mazo). */
+    fun openDeck(deckId: Long) = filter.update { CollectionFilter(deckId = deckId) }
+
+    /** Quita mazo, colores, formato, pendientes y búsqueda. */
+    fun clearFilters() = filter.update { CollectionFilter() }
 
     /** Lo último borrado de golpe, para "Deshacer" mientras se ve el mensaje. */
     private var lastDeleted: List<ContentValues>? = null
@@ -630,6 +641,10 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
     /** "Mazo Goblins · Rojo" -> "mazo-goblins-rojo" (nombre de fichero). */
     private fun fileSafe(s: String) = nfkd(s.lowercase())
         .replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "coleccion" }.take(60)
+
+    /** "es" si el nombre escrito es el de la carta en español, etc.; null si es el inglés. */
+    suspend fun languageOfName(name: String): String? =
+        withContext(Dispatchers.Default) { app.catalog.await().languageOfName(name) }
 
     suspend fun searchNames(query: String): List<String> =
         withContext(Dispatchers.Default) { app.catalog.await().names.search(query) }

@@ -79,7 +79,7 @@
     <string name="price_avg30">30-day average</string>
     <string name="price_avg30_desc">Average of last month's sales: changes less from one day to the next.</string>
     <string name="prices_updated">Prices updated (%1$d cards)</string>
-    <string name="prices_failed">Could not update prices: %1$s</string>
+    <string name="prices_failed">Could not update prices. Check your internet connection and try again.</string>
 
     <!-- Mazos -->
     <string name="delete_deck_question">Delete the deck %1$s?</string>
@@ -252,7 +252,7 @@
     <string name="auto_backup_now">Back up now</string>
     <string name="auto_backup_change">Choose another file</string>
     <string name="auto_backup_disable">Turn off</string>
-    <string name="auto_backup_restore">To restore it: ⋮ → Import cards or backup → choose the file → Replace.</string>
+    <string name="auto_backup_restore">To restore it: ⚙ Settings → Import cards or backup → choose the file → Replace.</string>
     <string name="auto_backup_android">Android also saves the app data (collection, decks, wishlist, history) to your Google account and restores it when you reinstall the app or change phones, if Android backup is on.</string>
     <string name="auto_backup_explain_ios">While you use the app, if your collection changed, it saves a copy to a file you choose once: in iCloud Drive, another storage service or on the iPhone.</string>
     <string name="auto_backup_ios">Your iPhone's iCloud backup also includes the app data (collection, decks, wishlist, history) if it is turned on.</string>
@@ -344,4 +344,14 @@
     <string name="welcome_step2">Review the doubtful ones: if the edition is unclear, the card is marked so you can confirm it.</string>
     <string name="welcome_step3">Organise: create decks, filter, and see what it is worth in the Value tab.</string>
     <string name="start_scanning">Start scanning</string>
+    <string name="clear_filters">Clear filters</string>
+    <string name="delete_all_title">Delete the whole collection?</string>
+    <string name="delete_all_explain">All the cards (%1$s) are deleted, including those in decks. The wishlist is kept. You can undo it right after.</string>
+    <string name="added_card">Added: %1$s</string>
+    <string name="lang_ja">Japanese</string>
+    <string name="lang_ko">Korean</string>
+    <string name="lang_ru">Russian</string>
+    <string name="lang_zhs">Chinese (simplified)</string>
+    <string name="lang_zht">Chinese (traditional)</string>
+    <string name="other_language">Other language</string>
 </resources>

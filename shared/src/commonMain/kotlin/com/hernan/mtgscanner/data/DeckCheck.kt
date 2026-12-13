@@ -30,13 +30,14 @@ object DeckCheck {
         }
 
         /**
-         * Formatos en los que el mazo se puede jugar: todas sus cartas legales (las
-         * restringidas, con una sola copia).
+         * Formatos en los que el mazo se puede jugar: todas sus cartas legales y sin pasarse de
+         * copias (las restringidas, una; en Commander, una de cada; en los demás, cuatro), salvo
+         * las tierras básicas y las cartas que permiten tener las que quieras.
          */
         fun legalFormats(): List<String> = if (lines.isEmpty()) emptyList() else Legality.FORMATS.filter { f ->
             lines.all { l ->
                 when (Legality.status(l.printing.legality, f)) {
-                    Legality.Status.LEGAL -> true
+                    Legality.Status.LEGAL -> l.wanted <= maxCopies(l.name, f)
                     Legality.Status.RESTRICTED -> l.wanted <= 1
                     else -> false
                 }
@@ -45,6 +46,27 @@ object DeckCheck {
 
         /** "4 Lightning Bolt", una por línea: se pega en la lista de deseados de Cardmarket. */
         fun missingAsText() = missing.joinToString("\n") { "${it.missing} ${it.name}" }
+    }
+
+    /** Tierras básicas: se pueden tener las que se quiera en cualquier formato. */
+    private val BASICS = setOf("Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes") +
+        setOf("Plains", "Island", "Swamp", "Mountain", "Forest").map { "Snow-Covered $it" }
+
+    /** Cartas que dicen que un mazo puede tener cualquier número de copias (o un tope propio). */
+    private val ANY_NUMBER = mapOf(
+        "Relentless Rats" to Int.MAX_VALUE, "Rat Colony" to Int.MAX_VALUE, "Shadowborn Apostle" to Int.MAX_VALUE,
+        "Persistent Petitioners" to Int.MAX_VALUE, "Dragon's Approach" to Int.MAX_VALUE,
+        "Slime Against Humanity" to Int.MAX_VALUE, "Hare Apparent" to Int.MAX_VALUE,
+        "Templar Knight" to Int.MAX_VALUE, "Tempest Hawk" to Int.MAX_VALUE, "Cid, Timeless Artificer" to Int.MAX_VALUE,
+        "Seven Dwarves" to 7, "Nazgûl" to 9,
+    )
+
+    /** Copias de una carta que admite un formato. */
+    fun maxCopies(name: String, format: String): Int = when {
+        name in BASICS -> Int.MAX_VALUE
+        name in ANY_NUMBER -> ANY_NUMBER.getValue(name)
+        format == "commander" -> 1
+        else -> 4
     }
 
     /** [ownedByName]: copias de cada carta en la colección (en cualquier edición y mazo). */

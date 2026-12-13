@@ -38,5 +38,10 @@ fun languageName(code: String): String = when (code) {
     "de" -> stringResource(Res.string.lang_de)
     "it" -> stringResource(Res.string.lang_it)
     "pt" -> stringResource(Res.string.lang_pt)
+    "ja" -> stringResource(Res.string.lang_ja)
+    "ko" -> stringResource(Res.string.lang_ko)
+    "ru" -> stringResource(Res.string.lang_ru)
+    "zhs" -> stringResource(Res.string.lang_zhs)
+    "zht" -> stringResource(Res.string.lang_zht)
     else -> code.uppercase()
 }

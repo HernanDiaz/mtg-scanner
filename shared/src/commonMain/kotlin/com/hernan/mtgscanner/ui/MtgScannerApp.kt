@@ -66,7 +66,7 @@ fun MtgScannerApp(services: AppServices, scanner: @Composable () -> Unit) {
                     when (tab) {
                         0 -> scanner()
                         1 -> CollectionScreen(onOpenValue = { tab = 2 }, onOpenScan = { tab = 0 })
-                        2 -> ValueScreen()
+                        2 -> ValueScreen(onOpenCollection = { tab = 1 })
                         else -> WishlistScreen()
                     }
                 }

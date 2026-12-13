@@ -77,7 +77,7 @@
     <string name="price_avg30">Media di 30 giorni</string>
     <string name="price_avg30_desc">Media delle vendite dell’ultimo mese: cambia meno da un giorno all’altro.</string>
     <string name="prices_updated">Prezzi aggiornati (%1$d carte)</string>
-    <string name="prices_failed">Impossibile aggiornare i prezzi: %1$s</string>
+    <string name="prices_failed">Impossibile aggiornare i prezzi. Controlla la connessione a Internet e riprova.</string>
 
     <!-- Mazos -->
     <string name="delete_deck_question">Eliminare il mazzo %1$s?</string>
@@ -250,7 +250,7 @@
     <string name="auto_backup_now">Esegui backup ora</string>
     <string name="auto_backup_change">Scegli un altro file</string>
     <string name="auto_backup_disable">Disattiva</string>
-    <string name="auto_backup_restore">Per ripristinarlo: ⋮ → Importa carte o backup → scegli il file → Sostituisci.</string>
+    <string name="auto_backup_restore">Per ripristinarlo: ⚙ Impostazioni → Importa carte o backup → scegli il file → Sostituisci.</string>
     <string name="auto_backup_android">Android salva anche i dati dell’app (collezione, mazzi, desideri, storico) nel tuo account Google e li ripristina quando reinstalli l’app o cambi telefono, se il backup di Android è attivo.</string>
     <string name="auto_backup_explain_ios">Mentre usi l’app, se la tua collezione è cambiata, salva una copia in un file che scegli una volta: su iCloud Drive, un altro servizio di archiviazione o sull’iPhone.</string>
     <string name="auto_backup_ios">Il backup iCloud del tuo iPhone include anche i dati dell’app (collezione, mazzi, desideri, storico), se è attivo.</string>
@@ -272,7 +272,7 @@
         <item quantity="other">Prova · %1$d foto</item>
     </plurals>
     <string name="test_photos_capture">Salva foto</string>
-    <string name="selected_count">%1$d selezionate · %2$s</string>
+    <string name="selected_count">Selezionate: %1$d · %2$s</string>
     <string name="select_all">Tutte</string>
     <string name="move">Sposta</string>
     <string name="delete">Elimina</string>
@@ -342,4 +342,14 @@
     <string name="welcome_step2">Controlla i dubbi: se l’edizione non è chiara, la carta viene segnata perché tu la confermi.</string>
     <string name="welcome_step3">Organizza: crea mazzi, filtra e guarda quanto vale nella scheda Valore.</string>
     <string name="start_scanning">Inizia a scansionare</string>
+    <string name="clear_filters">Rimuovi filtri</string>
+    <string name="delete_all_title">Eliminare tutta la collezione?</string>
+    <string name="delete_all_explain">Vengono eliminate tutte le carte (%1$s), anche quelle nei mazzi. La lista dei desideri resta. Puoi annullare subito dopo.</string>
+    <string name="added_card">Aggiunta: %1$s</string>
+    <string name="lang_ja">Giapponese</string>
+    <string name="lang_ko">Coreano</string>
+    <string name="lang_ru">Russo</string>
+    <string name="lang_zhs">Cinese (semplificato)</string>
+    <string name="lang_zht">Cinese (tradizionale)</string>
+    <string name="other_language">Altra lingua</string>
 </resources>

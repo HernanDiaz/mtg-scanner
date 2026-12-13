@@ -47,6 +47,18 @@ class WishlistViewModel(private val app: AppServices) : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) { store.setWishQuantity(name, quantity) }
     }
 
+    /** Una carta más de esta (otra copia si ya estaba en la lista). */
+    fun addWish(p: CardPrinting) {
+        viewModelScope.launch(Dispatchers.IO) {
+            store.addWish(p, (_ui.value.items.firstOrNull { it.name == p.name }?.quantity ?: 0) + 1)
+        }
+    }
+
+    suspend fun searchNames(query: String): List<String> =
+        withContext(Dispatchers.Default) { app.catalog.await().names.search(query) }
+
+    suspend fun optionsFor(name: String): List<PrintingOption> = printingOptions(app.catalog.await(), name, null)
+
     /** Compara una lista de mazo (texto de Moxfield, Arena, MTGO, CSV...) con la colección. */
     suspend fun checkDeck(text: String): DeckCheck.Result = withContext(Dispatchers.IO) {
         val catalog = app.catalog.await()

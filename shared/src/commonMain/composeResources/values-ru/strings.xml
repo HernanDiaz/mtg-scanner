@@ -81,7 +81,7 @@
     <string name="price_avg30">Среднее за 30 дней</string>
     <string name="price_avg30_desc">Средняя цена продаж за последний месяц: меньше колеблется изо дня в день.</string>
     <string name="prices_updated">Цены обновлены (карт: %1$d)</string>
-    <string name="prices_failed">Не удалось обновить цены: %1$s</string>
+    <string name="prices_failed">Не удалось обновить цены. Проверьте подключение к интернету и попробуйте ещё раз.</string>
 
     <!-- Mazos -->
     <string name="delete_deck_question">Удалить колоду %1$s?</string>
@@ -256,7 +256,7 @@
     <string name="auto_backup_now">Создать копию сейчас</string>
     <string name="auto_backup_change">Выбрать другой файл</string>
     <string name="auto_backup_disable">Отключить</string>
-    <string name="auto_backup_restore">Чтобы восстановить: ⋮ → Импорт карт или копии → выберите файл → Заменить.</string>
+    <string name="auto_backup_restore">Чтобы восстановить: ⚙ Настройки → Импорт карт или копии → выберите файл → Заменить.</string>
     <string name="auto_backup_android">Если включено резервное копирование Android, данные приложения (коллекция, колоды, желаемое, история) также сохраняются в вашем аккаунте Google и восстанавливаются при переустановке или смене телефона.</string>
     <string name="auto_backup_explain_ios">Пока вы пользуетесь приложением, при изменении коллекции копия сохраняется в файл, выбранный один раз (iCloud Drive, другое хранилище, iPhone).</string>
     <string name="auto_backup_ios">Если на iPhone включено резервное копирование iCloud, данные приложения (коллекция, колоды, желаемое, история) тоже в него входят.</string>
@@ -352,4 +352,14 @@
     <string name="welcome_step2">Проверьте сомнительные: если издание неясно, карта помечается для подтверждения.</string>
     <string name="welcome_step3">Упорядочьте: создавайте колоды, фильтруйте и смотрите стоимость во вкладке «Стоимость».</string>
     <string name="start_scanning">Начать сканирование</string>
+    <string name="clear_filters">Сбросить фильтры</string>
+    <string name="delete_all_title">Удалить всю коллекцию?</string>
+    <string name="delete_all_explain">Удаляются все карты (%1$s), включая карты в колодах. Список желаний остаётся. Сразу после можно отменить.</string>
+    <string name="added_card">Добавлено: %1$s</string>
+    <string name="lang_ja">Японский</string>
+    <string name="lang_ko">Корейский</string>
+    <string name="lang_ru">Русский</string>
+    <string name="lang_zhs">Китайский (упрощённый)</string>
+    <string name="lang_zht">Китайский (традиционный)</string>
+    <string name="other_language">Другой язык</string>
 </resources>

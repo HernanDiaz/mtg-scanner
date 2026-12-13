@@ -75,7 +75,7 @@
     <string name="price_avg30">30일 평균</string>
     <string name="price_avg30_desc">지난달 거래 평균: 하루하루의 변동이 적습니다.</string>
     <string name="prices_updated">가격 업데이트 완료 (카드 %1$d장)</string>
-    <string name="prices_failed">가격을 업데이트하지 못했습니다: %1$s</string>
+    <string name="prices_failed">가격을 업데이트하지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.</string>
 
     <!-- Mazos -->
     <string name="delete_deck_question">덱 “%1$s”을(를) 삭제할까요?</string>
@@ -247,7 +247,7 @@
     <string name="auto_backup_now">지금 백업</string>
     <string name="auto_backup_change">다른 파일 선택</string>
     <string name="auto_backup_disable">끄기</string>
-    <string name="auto_backup_restore">복원하려면: ⋮ → 카드 또는 백업 가져오기 → 파일 선택 → 바꾸기.</string>
+    <string name="auto_backup_restore">복원하려면: ⚙ 설정 → 카드 또는 백업 가져오기 → 파일 선택 → 바꾸기.</string>
     <string name="auto_backup_android">Android 백업이 켜져 있으면 앱 데이터 (컬렉션, 덱, 위시리스트, 기록)도 Google 계정에 저장되어, 다시 설치하거나 휴대폰을 바꿀 때 복원됩니다.</string>
     <string name="auto_backup_explain_ios">앱을 사용하는 동안 컬렉션이 바뀌면, 한 번 선택한 파일 (iCloud Drive, 다른 저장 서비스, iPhone)에 사본을 저장합니다.</string>
     <string name="auto_backup_ios">iPhone의 iCloud 백업이 켜져 있으면 앱 데이터 (컬렉션, 덱, 위시리스트, 기록)도 포함됩니다.</string>
@@ -337,4 +337,14 @@
     <string name="welcome_step2">애매한 카드 확인: 판본이 불확실하면 확인할 수 있도록 표시됩니다.</string>
     <string name="welcome_step3">정리: 덱을 만들고 필터링하고 가치 탭에서 가치를 확인하세요.</string>
     <string name="start_scanning">스캔 시작</string>
+    <string name="clear_filters">필터 해제</string>
+    <string name="delete_all_title">컬렉션 전체를 삭제할까요?</string>
+    <string name="delete_all_explain">모든 카드(%1$s)가 삭제되며 덱에 있는 카드도 포함됩니다. 위시리스트는 유지됩니다. 바로 다음에 실행 취소할 수 있습니다.</string>
+    <string name="added_card">추가됨: %1$s</string>
+    <string name="lang_ja">일본어</string>
+    <string name="lang_ko">한국어</string>
+    <string name="lang_ru">러시아어</string>
+    <string name="lang_zhs">중국어(간체)</string>
+    <string name="lang_zht">중국어(번체)</string>
+    <string name="other_language">기타 언어</string>
 </resources>

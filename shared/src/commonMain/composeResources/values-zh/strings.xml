@@ -75,7 +75,7 @@
     <string name="price_avg30">30 天平均</string>
     <string name="price_avg30_desc">上个月成交的平均价：日常波动更小。</string>
     <string name="prices_updated">价格已更新（%1$d 张牌）</string>
-    <string name="prices_failed">无法更新价格：%1$s</string>
+    <string name="prices_failed">无法更新价格。请检查网络连接后重试。</string>
 
     <!-- Mazos -->
     <string name="delete_deck_question">删除套牌 %1$s？</string>
@@ -247,7 +247,7 @@
     <string name="auto_backup_now">立即备份</string>
     <string name="auto_backup_change">选择其他文件</string>
     <string name="auto_backup_disable">关闭</string>
-    <string name="auto_backup_restore">恢复方法：⋮ → 导入卡牌或备份 → 选择文件 → 替换。</string>
+    <string name="auto_backup_restore">恢复方法：⚙ 设置 → 导入卡牌或备份 → 选择文件 → 替换。</string>
     <string name="auto_backup_android">如果开启了 Android 备份，应用数据（收藏、套牌、愿望单、历史）也会保存到你的 Google 帐号，在重新安装或更换手机时恢复。</string>
     <string name="auto_backup_explain_ios">在你使用应用时，如果收藏有变化，就把副本保存到你选过一次的文件中（iCloud 云盘、其他存储服务、iPhone）。</string>
     <string name="auto_backup_ios">如果 iPhone 开启了 iCloud 备份，其中也包含应用数据（收藏、套牌、愿望单、历史）。</string>
@@ -337,4 +337,14 @@
     <string name="welcome_step2">检查存疑的卡：若版本不确定，卡牌会被标记以便你确认。</string>
     <string name="welcome_step3">整理：创建套牌、筛选，并在“价值”标签中查看价值。</string>
     <string name="start_scanning">开始扫描</string>
+    <string name="clear_filters">清除筛选</string>
+    <string name="delete_all_title">删除整个收藏？</string>
+    <string name="delete_all_explain">将删除所有卡牌（%1$s），包括套牌中的卡牌。愿望单会保留。删除后可立即撤销。</string>
+    <string name="added_card">已添加：%1$s</string>
+    <string name="lang_ja">日语</string>
+    <string name="lang_ko">韩语</string>
+    <string name="lang_ru">俄语</string>
+    <string name="lang_zhs">简体中文</string>
+    <string name="lang_zht">繁体中文</string>
+    <string name="other_language">其他语言</string>
 </resources>
