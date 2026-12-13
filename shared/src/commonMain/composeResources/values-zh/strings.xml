@@ -330,4 +330,11 @@
     <string name="tab_card">卡牌</string>
     <string name="photo_tap_hint">点按照片编辑该张卡牌</string>
     <string name="wishlist_short">愿望单</string>
+    <string name="this_session">本次扫描：%1$s · %2$s</string>
+    <string name="new_session">重新开始</string>
+    <string name="welcome_title">开始你的收藏</string>
+    <string name="welcome_step1">扫描：将相机对准卡牌，会自动添加并显示价格。</string>
+    <string name="welcome_step2">检查存疑的卡：若版本不确定，卡牌会被标记以便你确认。</string>
+    <string name="welcome_step3">整理：创建套牌、筛选，并在“价值”标签中查看价值。</string>
+    <string name="start_scanning">开始扫描</string>
 </resources>

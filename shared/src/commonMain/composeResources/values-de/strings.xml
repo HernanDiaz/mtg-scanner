@@ -335,4 +335,11 @@
     <string name="tab_card">Karte</string>
     <string name="photo_tap_hint">Tippe auf ein Foto, um dieses Exemplar zu bearbeiten</string>
     <string name="wishlist_short">Wunschliste</string>
+    <string name="this_session">Diese Sitzung: %1$s · %2$s</string>
+    <string name="new_session">Neu beginnen</string>
+    <string name="welcome_title">Starte deine Sammlung</string>
+    <string name="welcome_step1">Scannen: Richte die Kamera auf eine Karte, sie wird mit Preis automatisch hinzugefügt.</string>
+    <string name="welcome_step2">Unsichere prüfen: Ist die Edition unklar, wird die Karte zum Bestätigen markiert.</string>
+    <string name="welcome_step3">Ordnen: Erstelle Decks, filtere und sieh dir im Tab Wert an, was sie wert ist.</string>
+    <string name="start_scanning">Scannen starten</string>
 </resources>

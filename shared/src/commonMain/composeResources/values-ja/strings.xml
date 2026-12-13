@@ -330,4 +330,11 @@
     <string name="tab_card">カード</string>
     <string name="photo_tap_hint">写真をタップしてそのカードを編集</string>
     <string name="wishlist_short">欲しい物</string>
+    <string name="this_session">このセッション: %1$s · %2$s</string>
+    <string name="new_session">最初から</string>
+    <string name="welcome_title">コレクションを始めよう</string>
+    <string name="welcome_step1">スキャン：カメラをカードに向けると、価格付きで自動的に追加されます。</string>
+    <string name="welcome_step2">あいまいなものを確認：エディションがはっきりしないカードは確認用に印が付きます。</string>
+    <string name="welcome_step3">整理：デッキを作り、絞り込み、「価値」タブで価値を確認できます。</string>
+    <string name="start_scanning">スキャンを始める</string>
 </resources>

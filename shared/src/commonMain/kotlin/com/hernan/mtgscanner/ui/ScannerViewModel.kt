@@ -52,6 +52,8 @@ data class ScannerUi(
     val testPhotoCount: Int = 0,
     /** Con el modo de prueba: cuánto tarda cada fotograma, "OCR 420 ms · reconocer 180 ms". */
     val timing: String? = null,
+    /** Lo escaneado en esta sesión, lo último primero (ver [ScannerViewModel.newSession]). */
+    val session: List<AddedCard> = emptyList(),
 )
 
 /**
@@ -193,13 +195,14 @@ class ScannerViewModel(private val app: AppServices) : ViewModel() {
             // Mismo tamaño y calidad que las fotos de las cartas (ver CardPhotos).
             lastPhoto = runCatching { id to photo.jpeg(1280, 85) }.getOrNull()
             val wished = store.fulfillWish(printing.name)
-            _ui.update { it.copy(lastAdded = AddedCard(id, printing, foil, needsReview, accepted.lang, condition, wished, art)) }
+            val added = AddedCard(id, printing, foil, needsReview, accepted.lang, condition, wished, art)
+            _ui.update { it.copy(lastAdded = added, session = listOf(added) + it.session) }
         }
     }
 
     fun undo() {
         val last = _ui.value.lastAdded ?: return
-        _ui.update { it.copy(lastAdded = null) }
+        _ui.update { ui -> ui.copy(lastAdded = null, session = ui.session.filter { it.entryId != last.entryId }) }
         viewModelScope.launch(Dispatchers.IO) {
             sessionLock.withLock { session.unlock() }
             store.delete(last.entryId)
@@ -239,9 +242,17 @@ class ScannerViewModel(private val app: AppServices) : ViewModel() {
 
     private fun updateLast(change: (AddedCard) -> AddedCard, save: (Long) -> Unit) {
         val last = _ui.value.lastAdded ?: return
-        _ui.update { ui -> ui.copy(lastAdded = ui.lastAdded?.let { if (it.entryId == last.entryId) change(it) else it }) }
+        _ui.update { ui ->
+            ui.copy(
+                lastAdded = ui.lastAdded?.let { if (it.entryId == last.entryId) change(it) else it },
+                session = ui.session.map { if (it.entryId == last.entryId) change(it) else it },
+            )
+        }
         viewModelScope.launch(Dispatchers.IO) { save(last.entryId) }
     }
+
+    /** Empezar a contar de nuevo lo escaneado (las cartas siguen en la colección). */
+    fun newSession() = _ui.update { it.copy(session = emptyList()) }
 
     fun toggleFoil() = _ui.update { it.copy(foil = !it.foil) }
 

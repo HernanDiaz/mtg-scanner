@@ -129,6 +129,8 @@ fun CollectionScreen(
     vm: CollectionViewModel = LocalServices.current.let { s -> viewModel { CollectionViewModel(s) } },
     /** Ir a la pestaña Valor. */
     onOpenValue: () -> Unit = {},
+    /** Ir al escáner (desde la guía de la colección vacía). */
+    onOpenScan: () -> Unit = {},
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -412,14 +414,15 @@ fun CollectionScreen(
         if (ui.loaded && ui.groups.isEmpty()) {
             val onlyDeck = ui.filter.query.isEmpty() && !ui.filter.onlyPending && ui.filter.colors.isEmpty() && ui.filter.format == null
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    when {
-                        currentDeck != null && onlyDeck -> stringResource(Res.string.empty_deck)
-                        ui.filter.deckId == null && onlyDeck -> stringResource(Res.string.empty_collection)
-                        else -> stringResource(Res.string.no_match)
-                    },
-                    modifier = Modifier.padding(24.dp),
-                )
+                if (ui.filter.deckId == null && onlyDeck) {
+                    // Primera vez: cómo empezar.
+                    WelcomeGuide(onScan = onOpenScan, onImport = importLauncher)
+                } else {
+                    Text(
+                        if (currentDeck != null && onlyDeck) stringResource(Res.string.empty_deck) else stringResource(Res.string.no_match),
+                        modifier = Modifier.padding(24.dp),
+                    )
+                }
             }
         }
         // Abajo, sitio para que el botón de añadir no tape la última carta.
@@ -1328,4 +1331,30 @@ private fun ManualAddDialog(vm: CollectionViewModel, currency: Currency, onDismi
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.close)) } },
     )
+}
+
+/** La colección vacía: tres pasos para empezar, y escanear o importar. */
+@Composable
+private fun WelcomeGuide(onScan: () -> Unit, onImport: () -> Unit) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
+        Text(stringResource(Res.string.welcome_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        listOf(Res.string.welcome_step1, Res.string.welcome_step2, Res.string.welcome_step3).forEachIndexed { i, step ->
+            Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.Top) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(28.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("${i + 1}", color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Text(stringResource(step), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
+            }
+        }
+        Button(onClick = onScan, modifier = Modifier.fillMaxWidth().padding(top = 24.dp)) {
+            Icon(Icons.Default.Search, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp))
+            Text(stringResource(Res.string.start_scanning))
+        }
+        OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Icon(AppIcons.Upload, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp))
+            Text(stringResource(Res.string.import_cards).removeSuffix("…"))
+        }
+    }
 }

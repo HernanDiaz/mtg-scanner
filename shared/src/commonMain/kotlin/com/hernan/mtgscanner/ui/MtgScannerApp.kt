@@ -65,7 +65,7 @@ fun MtgScannerApp(services: AppServices, scanner: @Composable () -> Unit) {
                 Box(Modifier.padding(padding)) {
                     when (tab) {
                         0 -> scanner()
-                        1 -> CollectionScreen(onOpenValue = { tab = 2 })
+                        1 -> CollectionScreen(onOpenValue = { tab = 2 }, onOpenScan = { tab = 0 })
                         2 -> ValueScreen()
                         else -> WishlistScreen()
                     }

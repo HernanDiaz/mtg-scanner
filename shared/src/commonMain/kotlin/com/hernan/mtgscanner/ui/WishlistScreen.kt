@@ -32,6 +32,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -107,18 +108,21 @@ fun WishlistScreen(vm: WishlistViewModel = LocalServices.current.let { s -> view
 @Composable
 private fun WishRow(w: CollectionStore.Wish, currency: Currency, onClick: () -> Unit, onQuantity: (Int) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CardThumb(w.smallImageUrl, 44.dp)
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(w.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${w.setCode.uppercase()} #${w.collectorNumber} · ${formatPrice(w.unitPrice, currency)}",
+            // El precio de una solo hace falta si quieres varias.
+            Text("${w.setCode.uppercase()} #${w.collectorNumber}" + if (w.quantity > 1) " · ${formatPrice(w.unitPrice, currency)} × ${w.quantity}" else "",
                 style = MaterialTheme.typography.bodySmall)
+            // Lo que cuestan todas las que quieres.
+            Text(formatPrice(w.unitPrice?.times(w.quantity), currency), fontWeight = FontWeight.Bold)
         }
-        TextButton(onClick = { onQuantity(w.quantity - 1) }) { Text("−") }
-        Text("${w.quantity}", fontWeight = FontWeight.Bold)
-        TextButton(onClick = { onQuantity(w.quantity + 1) }) { Text("+") }
+        FilledTonalIconButton(onClick = { onQuantity(w.quantity - 1) }, modifier = Modifier.size(36.dp)) { Text("−") }
+        Text("${w.quantity}", fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp))
+        FilledTonalIconButton(onClick = { onQuantity(w.quantity + 1) }, modifier = Modifier.size(36.dp)) { Text("+") }
     }
 }
 

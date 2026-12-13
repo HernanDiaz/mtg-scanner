@@ -335,4 +335,11 @@
     <string name="tab_card">Carta</string>
     <string name="photo_tap_hint">Tocca una foto per modificare quella copia</string>
     <string name="wishlist_short">Desideri</string>
+    <string name="this_session">Questa sessione: %1$s · %2$s</string>
+    <string name="new_session">Ricomincia</string>
+    <string name="welcome_title">Inizia la tua collezione</string>
+    <string name="welcome_step1">Scansiona: inquadra una carta e si aggiunge da sola, con il prezzo.</string>
+    <string name="welcome_step2">Controlla i dubbi: se l’edizione non è chiara, la carta viene segnata perché tu la confermi.</string>
+    <string name="welcome_step3">Organizza: crea mazzi, filtra e guarda quanto vale nella scheda Valore.</string>
+    <string name="start_scanning">Inizia a scansionare</string>
 </resources>

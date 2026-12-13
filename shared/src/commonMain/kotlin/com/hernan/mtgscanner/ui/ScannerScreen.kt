@@ -14,6 +14,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.background
 import androidx.compose.material3.AlertDialog
+import com.hernan.mtgscanner.data.Currency
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.AssistChip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,6 +79,11 @@ fun ScannerScreen(vm: ScannerViewModel = LocalServices.current.let { s -> viewMo
     var choosingDeck by remember { mutableStateOf(false) }
     var detail by remember { mutableStateOf<com.hernan.mtgscanner.data.CardPrinting?>(null) }
     var pickingEdition by remember { mutableStateOf(false) }
+    var showSession by remember { mutableStateOf(false) }
+    if (showSession) {
+        SessionDialog(ui.session, currency, onOpen = { showSession = false; detail = it }, onNew = { vm.newSession(); showSession = false },
+            onDismiss = { showSession = false })
+    }
 
     // El OCR solo mira dentro del marco guía; necesita saber cómo se ve la cámara.
     Box(Modifier.fillMaxSize().background(Color.Black).onSizeChanged { vm.viewSize = it.width to it.height }) {
@@ -94,6 +105,15 @@ fun ScannerScreen(vm: ScannerViewModel = LocalServices.current.let { s -> viewMo
                 style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
+            // Lo escaneado en esta sesión: tocarlo muestra la lista.
+            if (ui.session.isNotEmpty()) {
+                val value = ui.session.sumOf { it.printing.prices.of(currency, it.foil) ?: 0.0 }
+                AssistChip(
+                    onClick = { showSession = true },
+                    label = { Text(stringResource(Res.string.this_session, cardsLabel(ui.session.size), formatPrice(value, currency))) },
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
         }
 
         if (ui.loading) CircularProgressIndicator(Modifier.align(Alignment.Center))
@@ -353,3 +373,37 @@ fun CameraPermissionNeeded(onRequest: (() -> Unit)?) {
  * pasan ahí al teleobjetivo, que no enfoca de cerca.
  */
 const val SCAN_ZOOM = 1.7f
+
+/** Lo escaneado en esta sesión, con su valor; "Empezar de nuevo" pone el contador a cero. */
+@Composable
+private fun SessionDialog(
+    cards: List<AddedCard>,
+    currency: Currency,
+    onOpen: (com.hernan.mtgscanner.data.CardPrinting) -> Unit,
+    onNew: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val value = cards.sumOf { it.printing.prices.of(currency, it.foil) ?: 0.0 }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.this_session, cardsLabel(cards.size), formatPrice(value, currency))) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                items(cards, key = { it.entryId }) { c ->
+                    Row(Modifier.fillMaxWidth().clickable { onOpen(c.printing) }.padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(c.printing.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${c.printing.setCode.uppercase()} #${c.printing.collectorNumber} · ${c.condition} · ${c.lang.uppercase()}" +
+                                if (c.foil) " · Foil" else "", style = MaterialTheme.typography.bodySmall)
+                        }
+                        Text(formatPrice(c.printing.prices.of(currency, c.foil), currency), fontWeight = FontWeight.Bold)
+                    }
+                    HorizontalDivider()
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.close)) } },
+        dismissButton = { OutlinedButton(onClick = onNew) { Text(stringResource(Res.string.new_session)) } },
+    )
+}

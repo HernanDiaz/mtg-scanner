@@ -125,6 +125,22 @@ class ScannerViewModelTest {
     }
 
     /** Lo escaneado va al mazo elegido en el escáner. */
+    /** El contador de la sesión suma lo escaneado, resta lo deshecho y sigue las correcciones. */
+    @Test fun sessionCountsScansAndUndo() {
+        val bolt = testCatalog.printingsOf("Lightning Bolt").first()
+        val sol = testCatalog.printingsOf("Sol Ring").first()
+        scan(bolt)
+        scan(sol)
+        assertEquals(listOf("Sol Ring", "Lightning Bolt"), vm.ui.value.session.map { it.printing.name })
+        vm.setLastCondition("LP")
+        assertEquals("LP", vm.ui.value.session.first().condition)
+        vm.undo()
+        assertEquals(listOf("Lightning Bolt"), vm.ui.value.session.map { it.printing.name })
+        vm.newSession()
+        assertTrue(vm.ui.value.session.isEmpty())
+        waitUntil { groups().size == 1 }
+    }
+
     @Test fun scansGoToTheChosenDeck() {
         val deck = store.createDeck("Burn")
         vm.setScanDeck(deck)

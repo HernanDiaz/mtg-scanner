@@ -330,4 +330,11 @@
     <string name="tab_card">카드</string>
     <string name="photo_tap_hint">사진을 눌러 해당 카드를 편집</string>
     <string name="wishlist_short">위시리스트</string>
+    <string name="this_session">이번 세션: %1$s · %2$s</string>
+    <string name="new_session">처음부터</string>
+    <string name="welcome_title">컬렉션을 시작하세요</string>
+    <string name="welcome_step1">스캔: 카메라를 카드에 대면 가격과 함께 자동으로 추가됩니다.</string>
+    <string name="welcome_step2">애매한 카드 확인: 판본이 불확실하면 확인할 수 있도록 표시됩니다.</string>
+    <string name="welcome_step3">정리: 덱을 만들고 필터링하고 가치 탭에서 가치를 확인하세요.</string>
+    <string name="start_scanning">스캔 시작</string>
 </resources>

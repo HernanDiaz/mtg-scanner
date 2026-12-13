@@ -345,4 +345,11 @@
     <string name="tab_card">Карта</string>
     <string name="photo_tap_hint">Нажмите на фото, чтобы изменить этот экземпляр</string>
     <string name="wishlist_short">Желаемое</string>
+    <string name="this_session">Эта сессия: %1$s · %2$s</string>
+    <string name="new_session">Начать заново</string>
+    <string name="welcome_title">Начните коллекцию</string>
+    <string name="welcome_step1">Сканируйте: наведите камеру на карту, и она добавится сама, с ценой.</string>
+    <string name="welcome_step2">Проверьте сомнительные: если издание неясно, карта помечается для подтверждения.</string>
+    <string name="welcome_step3">Упорядочьте: создавайте колоды, фильтруйте и смотрите стоимость во вкладке «Стоимость».</string>
+    <string name="start_scanning">Начать сканирование</string>
 </resources>

@@ -335,4 +335,11 @@
     <string name="tab_card">Carta</string>
     <string name="photo_tap_hint">Toque em uma foto para editar essa cópia</string>
     <string name="wishlist_short">Desejos</string>
+    <string name="this_session">Esta sessão: %1$s · %2$s</string>
+    <string name="new_session">Recomeçar</string>
+    <string name="welcome_title">Comece sua coleção</string>
+    <string name="welcome_step1">Escaneie: aponte a câmera para uma carta e ela é adicionada sozinha, com o preço.</string>
+    <string name="welcome_step2">Revise as duvidosas: se a edição não estiver clara, a carta fica marcada para você confirmar.</string>
+    <string name="welcome_step3">Organize: crie decks, filtre e veja quanto vale na aba Valor.</string>
+    <string name="start_scanning">Começar a escanear</string>
 </resources>
