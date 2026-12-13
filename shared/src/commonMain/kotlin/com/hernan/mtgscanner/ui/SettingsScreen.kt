@@ -44,12 +44,14 @@ import org.jetbrains.compose.resources.stringResource
 internal fun SettingsDialog(
     hasCards: Boolean,
     hasAutoBackup: Boolean,
+    hasDriveSync: Boolean,
     hasCardPhotos: Boolean,
     hasTestPhotos: Boolean,
     onImport: () -> Unit,
     onExport: () -> Unit,
     onBackup: () -> Unit,
     onAutoBackup: () -> Unit,
+    onDriveSync: () -> Unit,
     onCardPhotos: () -> Unit,
     onTestPhotos: () -> Unit,
     onConditionPricing: () -> Unit,
@@ -76,6 +78,7 @@ internal fun SettingsDialog(
                 if (hasCards) Item(Icons.Default.Share, stringResource(Res.string.export_share), onExport)
                 Item(AppIcons.Save, stringResource(Res.string.save_backup), onBackup)
                 if (hasAutoBackup) Item(AppIcons.Backup, stringResource(Res.string.auto_backup_menu), onAutoBackup)
+                if (hasDriveSync) Item(AppIcons.Cloud, stringResource(Res.string.drive_title), onDriveSync)
 
                 if (hasCardPhotos || hasTestPhotos) {
                     SectionTitle(stringResource(Res.string.settings_scanner))

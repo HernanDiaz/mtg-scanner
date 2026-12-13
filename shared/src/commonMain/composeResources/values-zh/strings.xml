@@ -446,4 +446,26 @@
     <string name="saved_as_deck">已保存：%1$s</string>
     <string name="save_as_deck_help">将用此列表创建新套牌；在“收藏 → 套牌列表”中查看已有和缺少的卡牌。</string>
     <string name="decklist_to_move">%1$d 张在收藏的其他地方，不在此套牌中</string>
+    <string name="drive_title">Google 云端硬盘同步</string>
+    <string name="drive_explain">将收藏保存在你的 Google 云端硬盘，并在多部手机（Android 和 iPhone）上使用：卡牌、套牌及其列表、愿望单、价值历史和提醒。打开和离开应用时同步。</string>
+    <string name="drive_privacy">副本保存在你的云端硬盘中只有本应用可见的隐藏文件夹里；应用看不到你的其他文件。不复制卡牌照片和价格。只有你能访问：开发者不会收到你的数据。</string>
+    <string name="drive_connect">连接 Google 账号</string>
+    <string name="drive_sign_in_failed">无法连接（%1$s）。</string>
+    <string name="drive_connected">已连接：%1$s</string>
+    <string name="drive_auto">打开和离开应用时会自动同步。如果这部手机和另一部手机都有改动，会询问保留哪个副本。</string>
+    <string name="drive_last_sync">上次同步：%1$s</string>
+    <string name="drive_never">尚未同步</string>
+    <string name="drive_sync_now">立即同步</string>
+    <string name="drive_disconnect">断开连接</string>
+    <string name="drive_disconnect_explain">这部手机将停止同步；你的收藏仍保留在手机上。</string>
+    <string name="drive_delete_copy">同时删除云端硬盘中的副本</string>
+    <string name="drive_downloaded">已从云端硬盘更新收藏（%1$s）</string>
+    <string name="drive_uploaded">已保存到云端硬盘</string>
+    <string name="drive_up_to_date">已是最新</string>
+    <string name="drive_too_new">云端硬盘中的副本由更新版本的应用创建：请更新应用后使用。</string>
+    <string name="drive_failed">无法同步。请检查网络连接；稍后会重试。</string>
+    <string name="drive_conflict_title">保留哪个收藏？</string>
+    <string name="drive_conflict_explain">自上次同步以来，这部手机和云端硬盘中的副本（%2$s 从 %1$s 保存，%3$d 张卡）都有改动。你选择的那个会替换另一个。</string>
+    <string name="drive_use_remote">使用云端硬盘的</string>
+    <string name="drive_keep_local">保留这部手机的</string>
 </resources>

@@ -60,6 +60,8 @@ kotlin {
             implementation(libs.camera.lifecycle)
             implementation(libs.camera.view)
             implementation(libs.mlkit.text.recognition)
+            // Cuenta de Google para la copia en Drive (solo la carpeta oculta de la app).
+            implementation(libs.play.services.auth)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)

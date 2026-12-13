@@ -450,4 +450,26 @@
     <string name="saved_as_deck">Guardado: %1$s</string>
     <string name="save_as_deck_help">Se crea un mazo nuevo con esta lista; ábrelo en Colección → Lista del mazo para ver lo que tienes y lo que te falta.</string>
     <string name="decklist_to_move">%1$d están en otra parte de tu colección, no en este mazo</string>
+    <string name="drive_title">Copia en Google Drive</string>
+    <string name="drive_explain">Guarda tu colección en tu Google Drive y úsala en varios móviles (Android y iPhone): cartas, mazos y sus listas, deseos, historial de valor y alertas. Se sincroniza al abrir y al dejar la app.</string>
+    <string name="drive_privacy">La copia va en una carpeta oculta de tu Drive que solo ve esta app; la app no ve tus otros archivos. No se copian las fotos de las cartas ni los precios. Solo tú tienes acceso: el desarrollador no recibe tus datos.</string>
+    <string name="drive_connect">Conectar cuenta de Google</string>
+    <string name="drive_sign_in_failed">No se ha podido conectar (%1$s).</string>
+    <string name="drive_connected">Conectada: %1$s</string>
+    <string name="drive_auto">Se sincroniza sola al abrir y al dejar la app. Si este móvil y otro han cambiado cosas a la vez, te preguntará qué copia quedarte.</string>
+    <string name="drive_last_sync">Última sincronización: %1$s</string>
+    <string name="drive_never">Aún no se ha sincronizado</string>
+    <string name="drive_sync_now">Sincronizar ahora</string>
+    <string name="drive_disconnect">Desconectar</string>
+    <string name="drive_disconnect_explain">Este móvil deja de sincronizarse; tu colección se queda en él.</string>
+    <string name="drive_delete_copy">Borrar también la copia de Drive</string>
+    <string name="drive_downloaded">Colección actualizada desde Drive (%1$s)</string>
+    <string name="drive_uploaded">Guardada en Drive</string>
+    <string name="drive_up_to_date">Al día</string>
+    <string name="drive_too_new">La copia de Drive se hizo con una versión más nueva de la app: actualiza la app para usarla.</string>
+    <string name="drive_failed">No se ha podido sincronizar. Revisa la conexión a internet; se volverá a intentar más tarde.</string>
+    <string name="drive_conflict_title">¿Qué colección te quedas?</string>
+    <string name="drive_conflict_explain">Este móvil y la copia de Drive (guardada desde %1$s el %2$s, %3$d cartas) han cambiado los dos desde la última sincronización. La que elijas sustituye a la otra.</string>
+    <string name="drive_use_remote">Usar la de Drive</string>
+    <string name="drive_keep_local">Quedarme con la de este móvil</string>
 </resources>

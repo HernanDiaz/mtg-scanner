@@ -453,4 +453,26 @@
     <string name="saved_as_deck">Saved: %1$s</string>
     <string name="save_as_deck_help">A new deck with this list is created; open it in Collection → Deck list to see what you have and what you're missing.</string>
     <string name="decklist_to_move">%1$d are elsewhere in your collection, not in this deck</string>
+    <string name="drive_title">Google Drive sync</string>
+    <string name="drive_explain">Keep your collection in your Google Drive and use it on several phones (Android and iPhone): cards, decks and their lists, wishlist, value history and alerts. It syncs when you open and leave the app.</string>
+    <string name="drive_privacy">The copy goes in a hidden folder of your Drive that only this app can see; the app can't see your other files. Card photos and prices are not copied. Only you have access: the developer doesn't receive your data.</string>
+    <string name="drive_connect">Connect Google account</string>
+    <string name="drive_sign_in_failed">Couldn't connect (%1$s).</string>
+    <string name="drive_connected">Connected: %1$s</string>
+    <string name="drive_auto">It syncs by itself when you open and leave the app. If this phone and another one both changed things, you'll be asked which copy to keep.</string>
+    <string name="drive_last_sync">Last synced: %1$s</string>
+    <string name="drive_never">Not synced yet</string>
+    <string name="drive_sync_now">Sync now</string>
+    <string name="drive_disconnect">Disconnect</string>
+    <string name="drive_disconnect_explain">This phone stops syncing; your collection stays on it.</string>
+    <string name="drive_delete_copy">Also delete the copy in Drive</string>
+    <string name="drive_downloaded">Collection updated from Drive (%1$s)</string>
+    <string name="drive_uploaded">Saved to Drive</string>
+    <string name="drive_up_to_date">Up to date</string>
+    <string name="drive_too_new">The copy in Drive was made with a newer version of the app: update the app to use it.</string>
+    <string name="drive_failed">Couldn't sync. Check your internet connection; it will try again later.</string>
+    <string name="drive_conflict_title">Which collection do you keep?</string>
+    <string name="drive_conflict_explain">This phone and the copy in Drive (saved from %1$s on %2$s, %3$d cards) have both changed since the last sync. The one you choose replaces the other.</string>
+    <string name="drive_use_remote">Use Drive's</string>
+    <string name="drive_keep_local">Keep this phone's</string>
 </resources>

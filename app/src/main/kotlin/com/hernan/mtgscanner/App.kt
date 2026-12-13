@@ -1,5 +1,8 @@
 package com.hernan.mtgscanner
 
+import com.hernan.mtgscanner.data.AndroidDriveAuth
+import com.hernan.mtgscanner.data.DriveSync
+import com.hernan.mtgscanner.data.DRIVE_SYNC_ENABLED
 import android.app.Application
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -45,6 +48,9 @@ class App : Application(), SingletonImageLoader.Factory, AppServices {
     override val autoBackup by lazy { AutoBackup(this, AndroidBackupTarget(this), WorkManagerBackupScheduler(this)) }
     override val files by lazy { AndroidFiles(this) }
     override val alerts by lazy { WorkManagerAlertScheduler(this) }
+    override val driveSync: DriveSync? by lazy {
+        if (!DRIVE_SYNC_ENABLED) null else DriveSync(collection, AndroidDriveAuth(this), printing = { catalog.await().let { c -> { id: String -> c.byId(id) } } }, cardPhotos)
+    }
     /** Herramienta de depuración: solo en las builds de depuración, no en la versión publicada. */
     override val testPhotos by lazy {
         val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0

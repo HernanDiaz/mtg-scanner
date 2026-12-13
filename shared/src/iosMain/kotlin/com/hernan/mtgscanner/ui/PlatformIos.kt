@@ -1,5 +1,6 @@
 package com.hernan.mtgscanner.ui
 
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import platform.Foundation.NSFileManager
@@ -67,3 +68,11 @@ actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {}
 /** En iPhone los avisos se ven en la app al abrirla (no hay comprobación en segundo plano). */
 @Composable
 actual fun rememberNotificationPermission(): () -> Unit = {}
+
+@Composable
+actual fun rememberDriveSignIn(onResult: (error: String?) -> Unit): () -> Unit {
+    val auth = (LocalServices.current as? IosServices)?.driveAuth
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val done = androidx.compose.runtime.rememberUpdatedState(onResult)
+    return { scope.launch { done.value(auth?.signIn() ?: "no auth") } }
+}

@@ -1,5 +1,6 @@
 package com.hernan.mtgscanner.ui
 
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -38,7 +39,16 @@ fun MtgScannerApp(services: AppServices, scanner: @Composable () -> Unit) {
     CompositionLocalProvider(LocalServices provides services, LocalAppLocale provides language) {
         key(language) {
         MaterialTheme(colorScheme = darkColorScheme()) {
+            val snackbar = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
+            services.driveSync?.let { sync ->
+                // Al abrir la app (o volver a ella) y al dejarla: subir o bajar la copia de Drive.
+                androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_START) { sync.syncSoon() }
+                androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { sync.syncSoon() }
+                val scope = androidx.compose.runtime.rememberCoroutineScope()
+                DriveSyncPrompts(sync, onNotice = { text -> scope.launch { snackbar.showSnackbar(text) } })
+            }
             Scaffold(
+                snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) },
                 bottomBar = {
                     NavigationBar {
                         NavigationBarItem(

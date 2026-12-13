@@ -193,6 +193,8 @@ fun CollectionScreen(
     var showPriceSource by remember { mutableStateOf(false) }
     var showAlerts by remember { mutableStateOf(false) }
     var deckListFor by remember { mutableStateOf<CollectionStore.Deck?>(null) }
+    var showDriveSync by remember { mutableStateOf(false) }
+    val driveSync = LocalServices.current.driveSync
     var showLanguage by remember { mutableStateOf(false) }
     var showAutoBackup by remember { mutableStateOf(false) }
     var showTestPhotos by remember { mutableStateOf(false) }
@@ -610,11 +612,12 @@ fun CollectionScreen(
     if (showSettings) {
         SettingsDialog(
             hasCards = ui.summary.cards > 0 || ui.groups.isNotEmpty(),
-            hasAutoBackup = vm.hasAutoBackup, hasCardPhotos = vm.hasCardPhotos, hasTestPhotos = vm.hasTestPhotos,
+            hasAutoBackup = vm.hasAutoBackup, hasDriveSync = driveSync != null, hasCardPhotos = vm.hasCardPhotos, hasTestPhotos = vm.hasTestPhotos,
             onImport = { showSettings = false; importLauncher() },
             onExport = { showSettings = false; exporting = true },
             onBackup = { showSettings = false; backupLauncher(vm.backupFileName(backupPrefix)) },
             onAutoBackup = { showSettings = false; showAutoBackup = true },
+            onDriveSync = { showSettings = false; showDriveSync = true },
             onCardPhotos = { showSettings = false; showCardPhotos = true },
             onTestPhotos = { showSettings = false; showTestPhotos = true },
             onConditionPricing = { showSettings = false; showConditionPricing = true },
@@ -657,6 +660,7 @@ fun CollectionScreen(
         ManualAddDialog(vm, ui.currency, onDismiss = { searching = false })
     }
     if (showLanguage) LanguageDialog(onDismiss = { showLanguage = false })
+    if (showDriveSync && driveSync != null) DriveSyncDialog(driveSync, onDismiss = { showDriveSync = false })
     deckListFor?.let { d -> DeckListDialog(vm, d, ui.currency, onDismiss = { deckListFor = null }) }
     if (showAlerts) {
         val moverAlerts by vm.moverAlerts.collectAsStateWithLifecycle()

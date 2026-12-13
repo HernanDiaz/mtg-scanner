@@ -461,4 +461,26 @@
     <string name="saved_as_deck">Сохранено: %1$s</string>
     <string name="save_as_deck_help">Будет создана новая колода с этим списком; откройте её в «Коллекция → Список колоды», чтобы увидеть, что есть и чего не хватает.</string>
     <string name="decklist_to_move">%1$d — в другом месте коллекции, не в этой колоде</string>
+    <string name="drive_title">Синхронизация с Google Диском</string>
+    <string name="drive_explain">Храните коллекцию на своём Google Диске и пользуйтесь ей на нескольких телефонах (Android и iPhone): карты, колоды и их списки, желаемое, история стоимости и оповещения. Синхронизация — при открытии и закрытии приложения.</string>
+    <string name="drive_privacy">Копия хранится в скрытой папке вашего Диска, которую видит только это приложение; другие ваши файлы приложению не видны. Фото карт и цены не копируются. Доступ есть только у вас: разработчик ваших данных не получает.</string>
+    <string name="drive_connect">Подключить аккаунт Google</string>
+    <string name="drive_sign_in_failed">Не удалось подключиться (%1$s).</string>
+    <string name="drive_connected">Подключено: %1$s</string>
+    <string name="drive_auto">Синхронизация идёт сама при открытии и закрытии приложения. Если изменения были и на этом, и на другом телефоне, приложение спросит, какую копию оставить.</string>
+    <string name="drive_last_sync">Последняя синхронизация: %1$s</string>
+    <string name="drive_never">Ещё не синхронизировано</string>
+    <string name="drive_sync_now">Синхронизировать</string>
+    <string name="drive_disconnect">Отключить</string>
+    <string name="drive_disconnect_explain">Этот телефон перестанет синхронизироваться; коллекция останется на нём.</string>
+    <string name="drive_delete_copy">Также удалить копию на Диске</string>
+    <string name="drive_downloaded">Коллекция обновлена с Диска (%1$s)</string>
+    <string name="drive_uploaded">Сохранено на Диске</string>
+    <string name="drive_up_to_date">Всё актуально</string>
+    <string name="drive_too_new">Копия на Диске сделана более новой версией приложения: обновите приложение, чтобы её использовать.</string>
+    <string name="drive_failed">Не удалось синхронизировать. Проверьте подключение к интернету; попытка повторится позже.</string>
+    <string name="drive_conflict_title">Какую коллекцию оставить?</string>
+    <string name="drive_conflict_explain">С последней синхронизации изменились и этот телефон, и копия на Диске (сохранена с %1$s %2$s, карт: %3$d). Выбранная заменит другую.</string>
+    <string name="drive_use_remote">Взять с Диска</string>
+    <string name="drive_keep_local">Оставить с этого телефона</string>
 </resources>

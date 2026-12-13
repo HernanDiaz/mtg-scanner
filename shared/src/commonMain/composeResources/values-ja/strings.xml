@@ -446,4 +446,26 @@
     <string name="saved_as_deck">保存しました: %1$s</string>
     <string name="save_as_deck_help">このリストで新しいデッキを作成します。「コレクション → デッキリスト」で所持カードと不足カードを確認できます。</string>
     <string name="decklist_to_move">%1$d 枚はこのデッキではなくコレクションの別の場所にあります</string>
+    <string name="drive_title">Google ドライブ同期</string>
+    <string name="drive_explain">コレクションを Google ドライブに保存し、複数のスマホ（Android と iPhone）で使えます。カード、デッキとリスト、ウィッシュリスト、価値の履歴、アラートが対象です。アプリを開いたときと閉じたときに同期します。</string>
+    <string name="drive_privacy">コピーはこのアプリだけが見られるドライブの非表示フォルダに保存され、アプリが他のファイルを見ることはありません。カードの写真と価格はコピーされません。アクセスできるのはあなただけで、開発者にデータは送られません。</string>
+    <string name="drive_connect">Google アカウントを接続</string>
+    <string name="drive_sign_in_failed">接続できませんでした（%1$s）。</string>
+    <string name="drive_connected">接続済み: %1$s</string>
+    <string name="drive_auto">アプリを開いたときと閉じたときに自動で同期します。このスマホと別のスマホの両方で変更があった場合は、どちらのコピーを残すか確認します。</string>
+    <string name="drive_last_sync">最終同期: %1$s</string>
+    <string name="drive_never">まだ同期していません</string>
+    <string name="drive_sync_now">今すぐ同期</string>
+    <string name="drive_disconnect">接続解除</string>
+    <string name="drive_disconnect_explain">このスマホは同期を停止します。コレクションはこのスマホに残ります。</string>
+    <string name="drive_delete_copy">ドライブのコピーも削除する</string>
+    <string name="drive_downloaded">ドライブからコレクションを更新しました（%1$s）</string>
+    <string name="drive_uploaded">ドライブに保存しました</string>
+    <string name="drive_up_to_date">最新です</string>
+    <string name="drive_too_new">ドライブのコピーは新しいバージョンのアプリで作成されています。使うにはアプリを更新してください。</string>
+    <string name="drive_failed">同期できませんでした。インターネット接続を確認してください。後でもう一度試します。</string>
+    <string name="drive_conflict_title">どちらのコレクションを残しますか？</string>
+    <string name="drive_conflict_explain">前回の同期以降、このスマホとドライブのコピー（%1$s から %2$s に保存、%3$d 枚）の両方が変更されています。選んだ方がもう一方を置き換えます。</string>
+    <string name="drive_use_remote">ドライブの方を使う</string>
+    <string name="drive_keep_local">このスマホの方を残す</string>
 </resources>

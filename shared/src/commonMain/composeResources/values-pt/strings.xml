@@ -451,4 +451,26 @@
     <string name="saved_as_deck">Salvo: %1$s</string>
     <string name="save_as_deck_help">Um novo deck é criado com esta lista; abra-o em Coleção → Lista do deck para ver o que você tem e o que falta.</string>
     <string name="decklist_to_move">%1$d estão em outra parte da sua coleção, não neste deck</string>
+    <string name="drive_title">Sincronização com Google Drive</string>
+    <string name="drive_explain">Guarde sua coleção no seu Google Drive e use-a em vários celulares (Android e iPhone): cartas, decks e suas listas, desejos, histórico de valor e alertas. Sincroniza ao abrir e ao sair do app.</string>
+    <string name="drive_privacy">A cópia vai para uma pasta oculta do seu Drive que só este app vê; o app não vê seus outros arquivos. Fotos das cartas e preços não são copiados. Só você tem acesso: o desenvolvedor não recebe seus dados.</string>
+    <string name="drive_connect">Conectar conta Google</string>
+    <string name="drive_sign_in_failed">Não foi possível conectar (%1$s).</string>
+    <string name="drive_connected">Conectada: %1$s</string>
+    <string name="drive_auto">Sincroniza sozinha ao abrir e ao sair do app. Se este celular e outro mudaram coisas ao mesmo tempo, vai perguntar qual cópia manter.</string>
+    <string name="drive_last_sync">Última sincronização: %1$s</string>
+    <string name="drive_never">Ainda não sincronizado</string>
+    <string name="drive_sync_now">Sincronizar agora</string>
+    <string name="drive_disconnect">Desconectar</string>
+    <string name="drive_disconnect_explain">Este celular deixa de sincronizar; sua coleção fica nele.</string>
+    <string name="drive_delete_copy">Apagar também a cópia no Drive</string>
+    <string name="drive_downloaded">Coleção atualizada do Drive (%1$s)</string>
+    <string name="drive_uploaded">Salva no Drive</string>
+    <string name="drive_up_to_date">Em dia</string>
+    <string name="drive_too_new">A cópia do Drive foi feita com uma versão mais nova do app: atualize o app para usá-la.</string>
+    <string name="drive_failed">Não foi possível sincronizar. Verifique a conexão com a internet; vai tentar de novo mais tarde.</string>
+    <string name="drive_conflict_title">Qual coleção você mantém?</string>
+    <string name="drive_conflict_explain">Este celular e a cópia do Drive (salva de %1$s em %2$s, %3$d cartas) mudaram desde a última sincronização. A que você escolher substitui a outra.</string>
+    <string name="drive_use_remote">Usar a do Drive</string>
+    <string name="drive_keep_local">Manter a deste celular</string>
 </resources>

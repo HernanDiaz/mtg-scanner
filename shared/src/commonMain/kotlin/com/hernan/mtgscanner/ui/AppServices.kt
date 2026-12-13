@@ -13,6 +13,7 @@ import okio.Path.Companion.toPath
 import okio.SYSTEM
 import com.hernan.mtgscanner.data.Catalog
 import com.hernan.mtgscanner.data.CollectionStore
+import com.hernan.mtgscanner.data.DriveSync
 import com.hernan.mtgscanner.data.PriceUpdater
 import com.hernan.mtgscanner.data.Settings
 import kotlinx.coroutines.Deferred
@@ -37,7 +38,16 @@ interface AppServices {
     val autoBackup: AutoBackupControl?
     /** Comprobación diaria de precios en segundo plano (Android); null = solo al abrir la app. */
     val alerts: AlertScheduler? get() = null
+    /** Copia de la colección en Google Drive; null si esta compilación no la tiene configurada. */
+    val driveSync: DriveSync? get() = null
 }
+
+/**
+ * Conectar la cuenta de Google (pantalla de permiso de Google). Devuelve la función que la
+ * abre; [onResult] recibe null si se conectó o el motivo si no ("" = cancelado).
+ */
+@Composable
+expect fun rememberDriveSignIn(onResult: (error: String?) -> Unit): () -> Unit
 
 /** La comprobación de alertas de precio en segundo plano. */
 interface AlertScheduler {

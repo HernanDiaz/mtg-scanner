@@ -4,7 +4,10 @@ import com.hernan.mtgscanner.data.AutoBackup
 import com.hernan.mtgscanner.data.CardPhotos
 import com.hernan.mtgscanner.data.Catalog
 import com.hernan.mtgscanner.data.CollectionStore
+import com.hernan.mtgscanner.data.DRIVE_SYNC_ENABLED
+import com.hernan.mtgscanner.data.DriveSync
 import com.hernan.mtgscanner.data.IosBackupScheduler
+import com.hernan.mtgscanner.data.IosDriveAuth
 import com.hernan.mtgscanner.data.IosBackupTarget
 import com.hernan.mtgscanner.data.PriceUpdater
 import com.hernan.mtgscanner.data.Settings
@@ -45,6 +48,13 @@ class IosServices : AppServices {
     override val testPhotos: TestPhotos? = null
     override val autoBackup: AutoBackup by lazy {
         AutoBackup(this, IosBackupTarget(), IosBackupScheduler(scope, collection) { autoBackup })
+    }
+
+    val driveAuth = IosDriveAuth()
+    // Solo si la app lleva el id del cliente de Google (Info.plist).
+    override val driveSync: DriveSync? by lazy {
+        if (!DRIVE_SYNC_ENABLED || driveAuth.clientId == null) null
+        else DriveSync(collection, driveAuth, printing = { catalog.await().let { c -> { id: String -> c.byId(id) } } }, cardPhotos)
     }
 
     override val englishExport: Boolean

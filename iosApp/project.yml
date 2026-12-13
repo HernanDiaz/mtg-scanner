@@ -31,7 +31,7 @@ targets:
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         # Framework "Shared" que compila Gradle (paso previo "Compilar Kotlin")
         FRAMEWORK_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/../iosui/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"]
-        OTHER_LDFLAGS: ["$(inherited)", "-framework", "Shared", "-lsqlite3", "-framework", "MessageUI"]
+        OTHER_LDFLAGS: ["$(inherited)", "-framework", "Shared", "-lsqlite3", "-framework", "MessageUI", "-framework", "AuthenticationServices", "-framework", "Security"]
     info:
       path: Info.plist
       properties:

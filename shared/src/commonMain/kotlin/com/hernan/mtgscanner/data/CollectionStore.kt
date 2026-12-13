@@ -849,6 +849,62 @@ class CollectionStore(private val db: Db) : AutoCloseable {
             out.values.toList()
         }
 
+    // ------------------------------------------------------------------ sincronización
+
+    /** Las filas de una tabla, con los nombres de sus columnas. */
+    class TableDump(val columns: List<String>, val rows: List<List<Any?>>)
+
+    /** Copia de las tablas que se sincronizan ([SYNC_TABLES]). */
+    fun dumpTables(): Map<String, TableDump> = SYNC_TABLES.associateWith { table ->
+        readableDatabase.rawQuery("SELECT * FROM $table", null).use { c ->
+            val rows = ArrayList<List<Any?>>(c.count)
+            while (c.moveToNext()) rows += c.rowValues().let { v -> c.columnNames.map { v.get(it) } }
+            TableDump(c.columnNames, rows)
+        }
+    }
+
+    /** ¿No hay nada que perder (ni cartas, ni mazos, ni deseos, ni listas)? */
+    fun isEmpty(): Boolean = listOf("entries", "decks", "wishlist", "deck_list").all { t ->
+        readableDatabase.rawQuery("SELECT COUNT(*) FROM $t", null).use { c -> c.moveToNext(); c.getInt(0) == 0 }
+    }
+
+    /**
+     * Sustituye las tablas sincronizadas por [tables] (de otro móvil), todo o nada. Las
+     * columnas que esta versión no conoce se ignoran. A las cartas nuevas se les pone el
+     * precio del catálogo ([printing]) hasta la próxima actualización.
+     * Devuelve las copias (id → carta) de antes y de después, para conservar las fotos.
+     */
+    fun replaceTables(tables: Map<String, TableDump>, printing: (String) -> CardPrinting?): Pair<Map<Long, String>, Map<Long, String>> {
+        val db = writableDatabase
+        fun copies() = db.rawQuery("SELECT id, card_id FROM entries", null).use { c ->
+            buildMap { while (c.moveToNext()) put(c.getLong(0), c.getString(1)) }
+        }
+        val before = copies()
+        db.beginTransaction()
+        try {
+            for (table in SYNC_TABLES) {
+                val known = db.rawQuery("PRAGMA table_info($table)", null).use { c ->
+                    buildSet { while (c.moveToNext()) add(c.getString(1)) }
+                }
+                db.delete(table, null, null)
+                val dump = tables[table] ?: continue
+                val use = dump.columns.withIndex().filter { it.value in known }
+                for (row in dump.rows) {
+                    db.insertOrThrow(table, null, ContentValues().apply { use.forEach { (i, col) -> put(col, row.getOrNull(i)) } })
+                }
+            }
+            val cards = db.rawQuery("SELECT card_id FROM entries UNION SELECT card_id FROM wishlist", null).use { c ->
+                buildList { while (c.moveToNext()) add(c.getString(0)) }
+            }
+            for (id in cards) printing(id)?.let { seedPrice(db, it) }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+            changed()
+        }
+        return before to copies()
+    }
+
     // ------------------------------------------------------------------ precios
 
     /** Rellena el producto de Cardmarket de las cartas guardadas antes de la versión 5. */
@@ -1297,6 +1353,9 @@ class CollectionStore(private val db: Db) : AutoCloseable {
 
         /** Versión del esquema (PRAGMA user_version), como la de SQLiteOpenHelper. */
         const val VERSION = 11
+
+        /** Tablas que se sincronizan con Drive; los precios no: se vuelven a descargar. */
+        val SYNC_TABLES = listOf("decks", "entries", "deck_list", "wishlist", "value_history", "alert_log")
 
         /** Valor de [CollectionFilter.deckId] para "cartas que no están en ningún mazo". */
         const val NO_DECK = 0L

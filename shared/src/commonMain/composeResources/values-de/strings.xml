@@ -451,4 +451,26 @@
     <string name="saved_as_deck">Gespeichert: %1$s</string>
     <string name="save_as_deck_help">Ein neues Deck mit dieser Liste wird erstellt; öffne es unter Sammlung → Deckliste, um zu sehen, was du hast und was fehlt.</string>
     <string name="decklist_to_move">%1$d liegen anderswo in deiner Sammlung, nicht in diesem Deck</string>
+    <string name="drive_title">Google-Drive-Synchronisierung</string>
+    <string name="drive_explain">Speichere deine Sammlung in deinem Google Drive und nutze sie auf mehreren Handys (Android und iPhone): Karten, Decks und ihre Listen, Wunschliste, Wertverlauf und Alarme. Synchronisiert wird beim Öffnen und Verlassen der App.</string>
+    <string name="drive_privacy">Die Kopie liegt in einem versteckten Ordner deines Drive, den nur diese App sieht; die App sieht deine anderen Dateien nicht. Kartenfotos und Preise werden nicht kopiert. Nur du hast Zugriff: der Entwickler erhält deine Daten nicht.</string>
+    <string name="drive_connect">Google-Konto verbinden</string>
+    <string name="drive_sign_in_failed">Verbindung fehlgeschlagen (%1$s).</string>
+    <string name="drive_connected">Verbunden: %1$s</string>
+    <string name="drive_auto">Die Synchronisierung läuft beim Öffnen und Verlassen der App von selbst. Wenn dieses und ein anderes Handy gleichzeitig etwas geändert haben, wirst du gefragt, welche Kopie bleiben soll.</string>
+    <string name="drive_last_sync">Zuletzt synchronisiert: %1$s</string>
+    <string name="drive_never">Noch nicht synchronisiert</string>
+    <string name="drive_sync_now">Jetzt synchronisieren</string>
+    <string name="drive_disconnect">Trennen</string>
+    <string name="drive_disconnect_explain">Dieses Handy synchronisiert nicht mehr; deine Sammlung bleibt darauf.</string>
+    <string name="drive_delete_copy">Auch die Kopie in Drive löschen</string>
+    <string name="drive_downloaded">Sammlung aus Drive aktualisiert (%1$s)</string>
+    <string name="drive_uploaded">In Drive gespeichert</string>
+    <string name="drive_up_to_date">Aktuell</string>
+    <string name="drive_too_new">Die Kopie in Drive stammt von einer neueren App-Version: aktualisiere die App, um sie zu nutzen.</string>
+    <string name="drive_failed">Synchronisierung fehlgeschlagen. Prüfe die Internetverbindung; es wird später erneut versucht.</string>
+    <string name="drive_conflict_title">Welche Sammlung behältst du?</string>
+    <string name="drive_conflict_explain">Dieses Handy und die Kopie in Drive (gespeichert von %1$s am %2$s, %3$d Karten) haben sich seit der letzten Synchronisierung beide geändert. Die gewählte ersetzt die andere.</string>
+    <string name="drive_use_remote">Drive verwenden</string>
+    <string name="drive_keep_local">Die dieses Handys behalten</string>
 </resources>

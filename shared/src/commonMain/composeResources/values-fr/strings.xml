@@ -451,4 +451,26 @@
     <string name="saved_as_deck">Enregistré : %1$s</string>
     <string name="save_as_deck_help">Un nouveau deck est créé avec cette liste ; ouvre-le dans Collection → Liste du deck pour voir ce que tu as et ce qui manque.</string>
     <string name="decklist_to_move">%1$d sont ailleurs dans ta collection, pas dans ce deck</string>
+    <string name="drive_title">Synchronisation Google Drive</string>
+    <string name="drive_explain">Garde ta collection dans ton Google Drive et utilise-la sur plusieurs téléphones (Android et iPhone) : cartes, decks et leurs listes, souhaits, historique de valeur et alertes. La synchronisation a lieu à l'ouverture et à la sortie de l'application.</string>
+    <string name="drive_privacy">La copie est placée dans un dossier caché de ton Drive que seule cette application voit ; l'application ne voit pas tes autres fichiers. Les photos des cartes et les prix ne sont pas copiés. Toi seul y as accès : le développeur ne reçoit pas tes données.</string>
+    <string name="drive_connect">Connecter un compte Google</string>
+    <string name="drive_sign_in_failed">Connexion impossible (%1$s).</string>
+    <string name="drive_connected">Connecté : %1$s</string>
+    <string name="drive_auto">La synchronisation se fait toute seule à l'ouverture et à la sortie de l'application. Si ce téléphone et un autre ont tous deux changé des choses, on te demandera quelle copie garder.</string>
+    <string name="drive_last_sync">Dernière synchronisation : %1$s</string>
+    <string name="drive_never">Pas encore synchronisé</string>
+    <string name="drive_sync_now">Synchroniser maintenant</string>
+    <string name="drive_disconnect">Déconnecter</string>
+    <string name="drive_disconnect_explain">Ce téléphone arrête de se synchroniser ; ta collection y reste.</string>
+    <string name="drive_delete_copy">Supprimer aussi la copie dans Drive</string>
+    <string name="drive_downloaded">Collection mise à jour depuis Drive (%1$s)</string>
+    <string name="drive_uploaded">Enregistrée dans Drive</string>
+    <string name="drive_up_to_date">À jour</string>
+    <string name="drive_too_new">La copie dans Drive a été faite avec une version plus récente de l'application : mets l'application à jour pour l'utiliser.</string>
+    <string name="drive_failed">Synchronisation impossible. Vérifie la connexion Internet ; nouvel essai plus tard.</string>
+    <string name="drive_conflict_title">Quelle collection gardes-tu ?</string>
+    <string name="drive_conflict_explain">Ce téléphone et la copie dans Drive (enregistrée depuis %1$s le %2$s, %3$d cartes) ont tous deux changé depuis la dernière synchronisation. Celle que tu choisis remplace l'autre.</string>
+    <string name="drive_use_remote">Utiliser celle de Drive</string>
+    <string name="drive_keep_local">Garder celle de ce téléphone</string>
 </resources>

@@ -446,4 +446,26 @@
     <string name="saved_as_deck">저장됨: %1$s</string>
     <string name="save_as_deck_help">이 리스트로 새 덱이 만들어집니다. 컬렉션 → 덱 리스트에서 보유한 카드와 부족한 카드를 확인하세요.</string>
     <string name="decklist_to_move">%1$d장은 이 덱이 아닌 컬렉션의 다른 곳에 있습니다</string>
+    <string name="drive_title">Google 드라이브 동기화</string>
+    <string name="drive_explain">컬렉션을 Google 드라이브에 보관하고 여러 휴대폰(Android, iPhone)에서 사용하세요. 카드, 덱과 리스트, 위시리스트, 가치 기록, 알림이 포함됩니다. 앱을 열고 나갈 때 동기화됩니다.</string>
+    <string name="drive_privacy">복사본은 이 앱만 볼 수 있는 드라이브의 숨겨진 폴더에 저장되며, 앱은 다른 파일을 볼 수 없습니다. 카드 사진과 가격은 복사되지 않습니다. 본인만 접근할 수 있으며 개발자는 데이터를 받지 않습니다.</string>
+    <string name="drive_connect">Google 계정 연결</string>
+    <string name="drive_sign_in_failed">연결하지 못했습니다 (%1$s).</string>
+    <string name="drive_connected">연결됨: %1$s</string>
+    <string name="drive_auto">앱을 열고 나갈 때 자동으로 동기화됩니다. 이 휴대폰과 다른 휴대폰 모두 변경된 경우 어떤 복사본을 유지할지 묻습니다.</string>
+    <string name="drive_last_sync">마지막 동기화: %1$s</string>
+    <string name="drive_never">아직 동기화되지 않음</string>
+    <string name="drive_sync_now">지금 동기화</string>
+    <string name="drive_disconnect">연결 해제</string>
+    <string name="drive_disconnect_explain">이 휴대폰은 동기화를 멈추며, 컬렉션은 휴대폰에 남습니다.</string>
+    <string name="drive_delete_copy">드라이브의 복사본도 삭제</string>
+    <string name="drive_downloaded">드라이브에서 컬렉션을 업데이트했습니다 (%1$s)</string>
+    <string name="drive_uploaded">드라이브에 저장됨</string>
+    <string name="drive_up_to_date">최신 상태</string>
+    <string name="drive_too_new">드라이브의 복사본은 더 새로운 버전의 앱으로 만들어졌습니다. 사용하려면 앱을 업데이트하세요.</string>
+    <string name="drive_failed">동기화하지 못했습니다. 인터넷 연결을 확인하세요. 나중에 다시 시도합니다.</string>
+    <string name="drive_conflict_title">어떤 컬렉션을 유지할까요?</string>
+    <string name="drive_conflict_explain">마지막 동기화 이후 이 휴대폰과 드라이브의 복사본(%1$s에서 %2$s에 저장, 카드 %3$d장)이 모두 변경되었습니다. 선택한 쪽이 다른 쪽을 대체합니다.</string>
+    <string name="drive_use_remote">드라이브 것 사용</string>
+    <string name="drive_keep_local">이 휴대폰 것 유지</string>
 </resources>
