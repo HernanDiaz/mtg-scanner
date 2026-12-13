@@ -24,6 +24,7 @@ import com.hernan.mtgscanner.data.Catalog
 import com.hernan.mtgscanner.scan.ArtSignature
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -227,7 +228,23 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
 
     // ------------------------------------------------------------------ filtros
 
-    fun setQuery(q: String) = filter.update { it.copy(query = q) }
+    private var queryJob: Job? = null
+
+    /**
+     * Busca por el nombre en inglés, la edición o el nombre en otro idioma ("rayo" encuentra
+     * Lightning Bolt): los nombres traducidos se buscan en el catálogo y se aplican a la vez.
+     */
+    fun setQuery(q: String) {
+        queryJob?.cancel()
+        if (q.trim().length < 3) {
+            filter.update { it.copy(query = q, alsoNames = emptyList()) }
+            return
+        }
+        queryJob = viewModelScope.launch {
+            val names = withContext(Dispatchers.Default) { app.catalog.await().names.search(q, limit = 200) }
+            filter.update { it.copy(query = q, alsoNames = names) }
+        }
+    }
     fun setOnlyPending(v: Boolean) = filter.update { it.copy(onlyPending = v) }
     fun setSort(s: CollectionStore.Sort) { sort.value = s }
     /** null = toda la colección. */
@@ -303,10 +320,10 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
     }
 
     /** Ver solo las cartas de un mazo, sin otros filtros (desde Valor por mazo). */
-    fun openDeck(deckId: Long) = filter.update { CollectionFilter(deckId = deckId) }
+    fun openDeck(deckId: Long) { queryJob?.cancel(); filter.update { CollectionFilter(deckId = deckId) } }
 
     /** Quita mazo, colores, formato, pendientes y búsqueda. */
-    fun clearFilters() = filter.update { CollectionFilter() }
+    fun clearFilters() { queryJob?.cancel(); filter.update { CollectionFilter() } }
 
     /** Lo último borrado de golpe, para "Deshacer" mientras se ve el mensaje. */
     private var lastDeleted: List<ContentValues>? = null

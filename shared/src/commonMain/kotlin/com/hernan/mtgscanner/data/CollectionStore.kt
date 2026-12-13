@@ -14,6 +14,8 @@ data class CollectionFilter(
     val colors: Set<Char> = emptySet(),
     /** Solo cartas que se pueden jugar en este formato ([Legality.FORMATS]); null = todas. */
     val format: String? = null,
+    /** Nombres (en inglés) que también casan con [query] en otro idioma ("rayo" -> Lightning Bolt). */
+    val alsoNames: List<String> = emptyList(),
 )
 
 /**
@@ -1001,8 +1003,9 @@ class CollectionStore(private val db: Db) : AutoCloseable {
         val parts = mutableListOf<String>()
         val args = mutableListOf<String>()
         if (f.query.isNotBlank()) {
-            parts += "(e.name LIKE ? OR e.set_code LIKE ?)"
-            args += "%${f.query.trim()}%"; args += f.query.trim()
+            val also = if (f.alsoNames.isEmpty()) "" else " OR e.name IN (${f.alsoNames.joinToString(",") { "?" }})"
+            parts += "(e.name LIKE ? OR e.set_code LIKE ?$also)"
+            args += "%${f.query.trim()}%"; args += f.query.trim(); args += f.alsoNames
         }
         if (f.onlyPending) parts += "e.needs_review = 1"
         f.deckId?.let { parts += "COALESCE(e.deck_id, 0) = CAST(? AS INTEGER)"; args += it.toString() }
