@@ -1245,68 +1245,94 @@ internal fun PrintingPicker(
                     IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, stringResource(Res.string.close)) }
                 }
 
-                if (shots.isNotEmpty()) {
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        shots.forEach { model ->
-                            AsyncImage(model = model, contentDescription = stringResource(Res.string.your_photo),
-                                contentScale = ContentScale.Fit, modifier = Modifier.height(180.dp).clip(RoundedCornerShape(8.dp)))
-                        }
-                    }
-                }
-
+                // Todo lo de encima de las ediciones se va con ellas al desplazar: si no, en un
+                // móvil con la foto y el teclado apenas quedaba sitio para una fila.
                 val list = options
                 val current = list?.firstOrNull { it.printing.id == currentId }?.printing
-                if (current != null) {
-                    Surface(tonalElevation = 3.dp, shape = MaterialTheme.shapes.medium, modifier = Modifier.padding(vertical = 8.dp)) {
-                        Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            CardThumb(current.smallImageUrl, 64.dp)
-                            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                                Text(stringResource(if (onConfirm != null) Res.string.suggested_edition else Res.string.current_edition),
-                                    style = MaterialTheme.typography.labelMedium)
-                                Text(current.setName, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text("${current.setCode.uppercase()} #${current.collectorNumber} · ${current.releasedAt?.take(4) ?: ""} · " +
-                                    formatPrice(current.prices.of(currency, foil), currency), style = MaterialTheme.typography.bodySmall)
+                val filtered = list?.filter { matchesPrinting(it.printing, query) }.orEmpty()
+                LazyColumn(Modifier.fillMaxSize()) {
+                    if (shots.isNotEmpty()) item(key = "photos") {
+                        Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            shots.forEach { model ->
+                                AsyncImage(model = model, contentDescription = stringResource(Res.string.your_photo),
+                                    contentScale = ContentScale.Fit, modifier = Modifier.height(140.dp).clip(RoundedCornerShape(8.dp)))
                             }
-                            if (onConfirm != null) {
-                                Button(onClick = onConfirm) {
-                                    Icon(Icons.Default.Check, null, Modifier.size(18.dp))
-                                    Spacer(Modifier.size(4.dp))
-                                    Text(stringResource(Res.string.is_correct))
+                        }
+                    }
+                    if (current != null) item(key = "current") {
+                        Surface(tonalElevation = 3.dp, shape = MaterialTheme.shapes.medium, modifier = Modifier.padding(vertical = 8.dp)) {
+                            Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                CardThumb(current.smallImageUrl, 64.dp)
+                                Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                                    Text(stringResource(if (onConfirm != null) Res.string.suggested_edition else Res.string.current_edition),
+                                        style = MaterialTheme.typography.labelMedium)
+                                    Text(current.setName, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text("${current.setCode.uppercase()} #${current.collectorNumber} · ${current.releasedAt?.take(4) ?: ""} · " +
+                                        formatPrice(current.prices.of(currency, foil), currency), style = MaterialTheme.typography.bodySmall)
+                                }
+                                if (onConfirm != null) {
+                                    Button(onClick = onConfirm) {
+                                        Icon(Icons.Default.Check, null, Modifier.size(18.dp))
+                                        Spacer(Modifier.size(4.dp))
+                                        Text(stringResource(Res.string.is_correct))
+                                    }
                                 }
                             }
                         }
                     }
-                }
-
-                // Seis idiomas no caben en una fila: pasan a la siguiente.
-                if (chooseLanguage) {
-                    Text(stringResource(Res.string.language), style = MaterialTheme.typography.bodySmall)
-                    LanguageChips(lang, onChange = onLangChange)
-                }
-                TextInput(
-                    value = query, onValueChange = { query = it }, singleLine = true,
-                    placeholder = { Text(stringResource(Res.string.search_edition)) },
-                    leadingIcon = { Icon(Icons.Default.Search, null) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                if (list == null) {
-                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                } else {
-                    val filtered = list.filter { matchesPrinting(it.printing, query) }
-                    val byPhoto = list.any { it.similarity != null }
-                    Text(
-                        stringResource(Res.string.editions_count, filtered.size, list.size) + " · " +
-                            stringResource(if (byPhoto) Res.string.sorted_by_photo else Res.string.sorted_by_date),
-                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp),
-                    )
-                    LazyColumn(Modifier.fillMaxSize()) {
+                    item(key = "search") {
+                        Column(Modifier.padding(top = 8.dp)) {
+                            // El idioma en un solo botón desplegable: los chips ocupaban dos filas.
+                            if (chooseLanguage) LanguageDropdown(lang, onLangChange)
+                            TextInput(
+                                value = query, onValueChange = { query = it }, singleLine = true,
+                                placeholder = { Text(stringResource(Res.string.search_edition), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                leadingIcon = { Icon(Icons.Default.Search, null) },
+                                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                            )
+                            if (list != null) {
+                                val byPhoto = list.any { it.similarity != null }
+                                Text(
+                                    stringResource(Res.string.editions_count, filtered.size, list.size) + " · " +
+                                        stringResource(if (byPhoto) Res.string.sorted_by_photo else Res.string.sorted_by_date),
+                                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp),
+                                )
+                            }
+                        }
+                    }
+                    if (list == null) {
+                        item(key = "loading") {
+                            Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                        }
+                    } else {
                         items(filtered, key = { it.printing.id }) { opt ->
                             PrintingRow(opt, opt.printing.id == currentId, currency, foil, onClick = { onPick(opt.printing) })
                             HorizontalDivider()
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** "Idioma: Español ▾": el idioma de la carta en un solo botón, con todos en el desplegable. */
+@Composable
+private fun LanguageDropdown(lang: String, onChange: (String) -> Unit) {
+    Box {
+        var open by remember { mutableStateOf(false) }
+        OutlinedButton(onClick = { open = true }) {
+            Icon(AppIcons.Translate, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp))
+            Text(stringResource(Res.string.language_value, languageName(lang)))
+            Icon(Icons.Default.ArrowDropDown, null, Modifier.size(20.dp))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            (LANGUAGES + MORE_LANGUAGES).forEach { code ->
+                DropdownMenuItem(
+                    text = { Text(languageName(code), fontWeight = if (code == lang) FontWeight.Bold else null) },
+                    leadingIcon = { if (code == lang) Icon(Icons.Default.Check, null, Modifier.size(18.dp)) },
+                    onClick = { open = false; onChange(code) },
+                )
             }
         }
     }

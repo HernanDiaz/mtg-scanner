@@ -362,4 +362,5 @@
     <string name="lang_zhs">Китайский (упрощённый)</string>
     <string name="lang_zht">Китайский (традиционный)</string>
     <string name="other_language">Другой язык</string>
+    <string name="language_value">Язык: %1$s</string>
 </resources>

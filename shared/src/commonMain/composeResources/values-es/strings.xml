@@ -351,4 +351,5 @@
     <string name="lang_zhs">Chino (simplificado)</string>
     <string name="lang_zht">Chino (tradicional)</string>
     <string name="other_language">Otro idioma</string>
+    <string name="language_value">Idioma: %1$s</string>
 </resources>

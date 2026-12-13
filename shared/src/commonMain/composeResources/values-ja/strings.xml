@@ -347,4 +347,5 @@
     <string name="lang_zhs">中国語（簡体字）</string>
     <string name="lang_zht">中国語（繁体字）</string>
     <string name="other_language">その他の言語</string>
+    <string name="language_value">言語: %1$s</string>
 </resources>
