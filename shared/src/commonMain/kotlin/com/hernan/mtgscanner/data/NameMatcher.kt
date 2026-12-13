@@ -131,7 +131,10 @@ class NameMatcher(entries: List<Pair<String, String>>) {
                 norm.contains(q) -> contains.addAll(names)
             }
         }
-        return (starts.sorted() + contains.sorted()).distinct().take(limit)
+        // Primero la carta que se llama exactamente así ("Lightning Bolt" antes que
+        // "Emeritus of Conflict // Lightning Bolt", que tiene una cara con ese nombre).
+        val exactName = starts.filter { normalize(it) == q }.sorted()
+        return (exactName + starts.sorted() + contains.sorted()).distinct().take(limit)
     }
 
     companion object {

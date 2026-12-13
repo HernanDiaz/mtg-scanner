@@ -179,7 +179,7 @@
     <!-- Lista de deseos -->
     <string name="tab_wishlist">Deseos</string>
     <string name="wishlist_summary">%1$s en tu lista de deseos</string>
-    <string name="wishlist_empty">Tu lista de deseos está vacía. Comprueba un mazo para ver qué te falta, o añade cartas desde su ficha.</string>
+    <string name="wishlist_empty">Tu lista de deseos está vacía. Pulsa Añadir carta, o comprueba un mazo para ver qué te falta.</string>
     <string name="check_deck">¿Qué me falta para un mazo?</string>
     <string name="check_deck_help">Pega la lista del mazo (Moxfield, Arena, MTGO, un foro…) o abre un fichero. Las cartas se cuentan por nombre, en cualquier edición.</string>
     <string name="open_file">Abrir fichero…</string>
@@ -352,4 +352,9 @@
     <string name="lang_zht">Chino (tradicional)</string>
     <string name="other_language">Otro idioma</string>
     <string name="language_value">Idioma: %1$s</string>
+    <string name="open_settings">Abrir ajustes</string>
+    <string name="add_copy">Añadir otra copia</string>
+    <string name="copy_added">Añadida otra copia de %1$s</string>
+    <string name="deck_none">Mazo: ninguno</string>
+    <string name="edition_hint">¿Cuál es la tuya? Mira abajo a la izquierda de la carta: código de la edición y número (p. ej. FDC 163).</string>
 </resources>

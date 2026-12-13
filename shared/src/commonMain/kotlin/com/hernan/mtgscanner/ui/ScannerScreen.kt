@@ -155,7 +155,8 @@ fun ScannerScreen(vm: ScannerViewModel = LocalServices.current.let { s -> viewMo
                 FilterChip(
                     selected = ui.scanDeck != null, onClick = { choosingDeck = true }, colors = chipColors,
                     label = {
-                        Text(ui.scanDeck?.let { stringResource(Res.string.deck_named, it.name) } ?: stringResource(Res.string.no_deck),
+                        // "Sin mazo" a secas parecía un aviso; así se ve que es a dónde van las cartas.
+                        Text(ui.scanDeck?.let { stringResource(Res.string.deck_named, it.name) } ?: stringResource(Res.string.deck_none),
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     },
                 )
@@ -356,7 +357,7 @@ expect fun CameraView(vm: ScannerViewModel, recognizer: FrameRecognizer, torch: 
  * añadir cartas a mano.
  */
 @Composable
-fun CameraPermissionNeeded(onRequest: (() -> Unit)?) {
+fun CameraPermissionNeeded(onRequest: (() -> Unit)?, onOpenSettings: (() -> Unit)? = null) {
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally) {
         if (onRequest != null) {
@@ -364,8 +365,13 @@ fun CameraPermissionNeeded(onRequest: (() -> Unit)?) {
             Spacer(Modifier.size(12.dp))
             Button(onClick = onRequest) { Text(stringResource(Res.string.camera_start)) }
         } else {
-            Text(stringResource(Res.string.camera_denied), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
-                color = Color.White.copy(alpha = 0.7f))
+            Text(stringResource(Res.string.camera_denied), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+                color = Color.White.copy(alpha = 0.85f))
+            // En Android, denegado del todo: el permiso solo se puede dar en los ajustes del sistema.
+            if (onOpenSettings != null) {
+                Spacer(Modifier.size(12.dp))
+                Button(onClick = onOpenSettings) { Text(stringResource(Res.string.open_settings)) }
+            }
         }
     }
 }

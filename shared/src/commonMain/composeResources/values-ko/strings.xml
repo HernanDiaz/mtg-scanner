@@ -177,7 +177,7 @@
     <!-- Lista de deseos -->
     <string name="tab_wishlist">위시리스트</string>
     <string name="wishlist_summary">위시리스트: %1$s</string>
-    <string name="wishlist_empty">위시리스트가 비어 있습니다. 덱을 확인해 부족한 카드를 알아보거나 카드 페이지에서 추가하세요.</string>
+    <string name="wishlist_empty">위시리스트가 비어 있습니다. 카드 추가를 누르거나 덱을 확인해 부족한 카드를 알아보세요.</string>
     <string name="check_deck">덱에 부족한 카드는?</string>
     <string name="check_deck_help">덱 목록 (Moxfield, Arena, MTGO, 포럼 등)을 붙여넣거나 파일을 여세요. 카드는 확장판과 관계없이 이름으로 셉니다.</string>
     <string name="open_file">파일 열기…</string>
@@ -348,4 +348,9 @@
     <string name="lang_zht">중국어(번체)</string>
     <string name="other_language">기타 언어</string>
     <string name="language_value">언어: %1$s</string>
+    <string name="open_settings">설정 열기</string>
+    <string name="add_copy">한 장 더 추가</string>
+    <string name="copy_added">%1$s 한 장을 더 추가했습니다</string>
+    <string name="deck_none">덱: 없음</string>
+    <string name="edition_hint">어느 것이 내 카드일까요? 카드 왼쪽 아래의 세트 코드와 번호를 확인하세요(예: FDC 163).</string>
 </resources>

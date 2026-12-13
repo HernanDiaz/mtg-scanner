@@ -177,7 +177,7 @@
     <!-- Lista de deseos -->
     <string name="tab_wishlist">ほしい物</string>
     <string name="wishlist_summary">ほしい物リスト: %1$s</string>
-    <string name="wishlist_empty">ほしい物リストは空です。デッキを確認して足りないカードを調べるか、カードのページから追加してください。</string>
+    <string name="wishlist_empty">ほしい物リストは空です。「カードを追加」をタップするか、デッキを確認して足りないカードを調べてください。</string>
     <string name="check_deck">デッキに足りないカードは?</string>
     <string name="check_deck_help">デッキリスト (Moxfield、Arena、MTGO、フォーラムなど) を貼り付けるか、ファイルを開いてください。カードは名前で数え、エキスパンションは問いません。</string>
     <string name="open_file">ファイルを開く…</string>
@@ -348,4 +348,9 @@
     <string name="lang_zht">中国語（繁体字）</string>
     <string name="other_language">その他の言語</string>
     <string name="language_value">言語: %1$s</string>
+    <string name="open_settings">設定を開く</string>
+    <string name="add_copy">もう1枚追加</string>
+    <string name="copy_added">%1$sをもう1枚追加しました</string>
+    <string name="deck_none">デッキ: なし</string>
+    <string name="edition_hint">どれがあなたのカード？カードの左下にあるセットコードと番号を見てください（例: FDC 163）。</string>
 </resources>

@@ -65,13 +65,13 @@ actual fun CameraView(vm: ScannerViewModel, recognizer: FrameRecognizer, torch: 
     when (status) {
         AVAuthorizationStatusAuthorized -> Unit
         AVAuthorizationStatusNotDetermined -> {
-            CameraPermissionNeeded {
+            CameraPermissionNeeded(onRequest = {
                 AVCaptureDevice.requestAccessForMediaType(AVMediaTypeVideo) { _ ->
                     dispatch_async(dispatch_get_main_queue()) {
                         status = AVCaptureDevice.authorizationStatusForMediaType(AVMediaTypeVideo)
                     }
                 }
-            }
+            })
             return
         }
         else -> { // denegado o restringido

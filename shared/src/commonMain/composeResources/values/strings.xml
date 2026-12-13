@@ -182,7 +182,7 @@
     <!-- Lista de deseos -->
     <string name="tab_wishlist">Wishlist</string>
     <string name="wishlist_summary">%1$s on your wishlist</string>
-    <string name="wishlist_empty">Your wishlist is empty. Check a deck to see what you are missing, or add cards from their page.</string>
+    <string name="wishlist_empty">Your wishlist is empty. Tap Add card, or check a deck to see what you are missing.</string>
     <string name="check_deck">What am I missing for a deck?</string>
     <string name="check_deck_help">Paste the decklist (Moxfield, Arena, MTGO, a forum…) or open a file. Cards are counted by name, in any edition.</string>
     <string name="open_file">Open file…</string>
@@ -355,4 +355,9 @@
     <string name="lang_zht">Chinese (traditional)</string>
     <string name="other_language">Other language</string>
     <string name="language_value">Language: %1$s</string>
+    <string name="open_settings">Open settings</string>
+    <string name="add_copy">Add another copy</string>
+    <string name="copy_added">Added another copy of %1$s</string>
+    <string name="deck_none">Deck: none</string>
+    <string name="edition_hint">Which one is yours? Look at the bottom left of the card: set code and number (e.g. FDC 163).</string>
 </resources>

@@ -104,6 +104,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hernan.mtgscanner.data.CardPrinting
 import com.hernan.mtgscanner.data.CollectionExport
+import com.hernan.mtgscanner.data.CollectionFilter
 import com.hernan.mtgscanner.data.CollectionStore
 import com.hernan.mtgscanner.data.Legality
 import com.hernan.mtgscanner.data.Currency
@@ -295,6 +296,9 @@ fun CollectionScreen(
                     if (readingFile) CircularProgressIndicator(Modifier.size(24.dp).padding(2.dp))
                     IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.Settings, stringResource(Res.string.settings)) }
                 }
+                // Con la colección vacía sobran (no hay nada que ver, buscar ni filtrar): solo la guía.
+                val emptyCollection = ui.loaded && ui.summary.cards == 0 && ui.pendingTotal == 0 && ui.filter == CollectionFilter()
+                if (!emptyCollection) {
                 // Valor: sus estadísticas (pestaña Valor) y actualizar los precios.
                 Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedButton(onClick = onOpenValue) {
@@ -447,6 +451,7 @@ fun CollectionScreen(
                     }
                 }
                 }
+                }
                 ui.message?.let {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(it, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
@@ -534,6 +539,7 @@ fun CollectionScreen(
                 loadDetails = { vm.cardDetails(p.id) },
                 onEditGroup = { g, entry -> editingCopies = g; editingPhotoEntry = entry; editingBothFinishes = p.hasFoil && p.hasNonfoil },
                 onAddWish = { vm.addWish(p) },
+                onAddCopy = { g -> vm.addCopy(p, g) },
                 onReportWrong = { vm.reportWrong(row.groups.maxBy { it.lastEntryId }) },
                 onDismiss = { viewing = null },
             )
@@ -1295,8 +1301,11 @@ internal fun PrintingPicker(
                                 Text(
                                     stringResource(Res.string.editions_count, filtered.size, list.size) + " · " +
                                         stringResource(if (byPhoto) Res.string.sorted_by_photo else Res.string.sorted_by_date),
-                                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp),
+                                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp),
                                 )
+                                // Quien no conoce las ediciones no sabe cuál es la suya: dónde mirarlo.
+                                Text(stringResource(Res.string.edition_hint), style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp, bottom = 6.dp))
                             }
                         }
                     }

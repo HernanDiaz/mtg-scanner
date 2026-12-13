@@ -180,7 +180,7 @@
     <!-- Lista de deseos -->
     <string name="tab_wishlist">Souhaits</string>
     <string name="wishlist_summary">%1$s dans votre liste de souhaits</string>
-    <string name="wishlist_empty">Votre liste de souhaits est vide. Vérifiez un deck pour voir ce qui vous manque, ou ajoutez des cartes depuis leur fiche.</string>
+    <string name="wishlist_empty">Votre liste de souhaits est vide. Touchez Ajouter une carte, ou vérifiez un deck pour voir ce qui vous manque.</string>
     <string name="check_deck">Que me manque-t-il pour un deck ?</string>
     <string name="check_deck_help">Collez la decklist (Moxfield, Arena, MTGO, un forum…) ou ouvrez un fichier. Les cartes sont comptées par nom, dans n’importe quelle édition.</string>
     <string name="open_file">Ouvrir un fichier…</string>
@@ -353,4 +353,9 @@
     <string name="lang_zht">Chinois (traditionnel)</string>
     <string name="other_language">Autre langue</string>
     <string name="language_value">Langue : %1$s</string>
+    <string name="open_settings">Ouvrir les réglages</string>
+    <string name="add_copy">Ajouter un autre exemplaire</string>
+    <string name="copy_added">Autre exemplaire de %1$s ajouté</string>
+    <string name="deck_none">Deck : aucun</string>
+    <string name="edition_hint">Laquelle est la vôtre ? Regardez en bas à gauche de la carte : code de l'édition et numéro (ex. FDC 163).</string>
 </resources>

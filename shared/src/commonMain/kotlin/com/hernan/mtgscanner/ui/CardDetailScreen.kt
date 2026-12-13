@@ -1,5 +1,6 @@
 package com.hernan.mtgscanner.ui
 
+import androidx.compose.material.icons.filled.Add
 import org.jetbrains.compose.resources.StringResource
 import com.hernan.mtgscanner.data.CollectionGroup
 import androidx.compose.material.icons.filled.Email
@@ -105,6 +106,8 @@ fun CardDetailDialog(
     onEditGroup: (CollectionGroup, photoEntryId: Long?) -> Unit = { _, _ -> },
     /** Añadir una copia más a la lista de deseos; null = sin botón. */
     onAddWish: (() -> Unit)? = null,
+    /** Añadir otra copia a la colección, como la de este grupo; null = sin botón. */
+    onAddCopy: ((CollectionGroup) -> Unit)? = null,
     /** Informar de que la carta está mal reconocida (ver reportWrongCard); null = sin botón. */
     onReportWrong: (() -> Unit)? = null,
     onDismiss: () -> Unit,
@@ -209,6 +212,13 @@ fun CardDetailDialog(
                                 if (photos.isNotEmpty()) {
                                     Text(stringResource(Res.string.photo_tap_hint), style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                // "Tengo otra igual": sin esto había que buscarla y añadirla otra vez.
+                                if (onAddCopy != null && groups.isNotEmpty()) {
+                                    OutlinedButton(onClick = { onAddCopy(groups.first()) }) {
+                                        Icon(Icons.Default.Add, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp))
+                                        Text(stringResource(Res.string.add_copy))
+                                    }
                                 }
                                 sheet?.copiesOfCard?.takeIf { it > groups.sumOf { g -> g.quantity } }?.let {
                                     Text(stringResource(Res.string.copies_of_card, it), style = MaterialTheme.typography.bodySmall,

@@ -92,6 +92,10 @@ fun ValueScreen(
                         }
                     }
                 }
+                // El resultado de actualizar (o el error): antes solo se veía en la colección.
+                ui.message?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                }
             }
         }
 
@@ -107,9 +111,12 @@ fun ValueScreen(
             d.points.size < 2 -> Text(stringResource(Res.string.history_empty), modifier = Modifier.padding(vertical = 16.dp))
             else -> ValueChart(d.points, currency)
         }
+        // La nota sobre la gráfica solo con gráfica (sin historial no hay nada que aclarar).
         if (d != null) {
-            Text(stringResource(Res.string.history_note), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+            if (d.points.size >= 2) {
+                Text(stringResource(Res.string.history_note), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+            }
             Movers(stringResource(Res.string.biggest_rises), d.up, currency)
             Movers(stringResource(Res.string.biggest_drops), d.down, currency)
             if (d.up.isEmpty() && d.down.isEmpty()) {

@@ -186,7 +186,7 @@
     <!-- Lista de deseos -->
     <string name="tab_wishlist">Желаемое</string>
     <string name="wishlist_summary">Желаемое: %1$s</string>
-    <string name="wishlist_empty">Список желаемого пуст. Проверьте колоду, чтобы узнать, чего не хватает, или добавляйте карты с их страницы.</string>
+    <string name="wishlist_empty">Список желаемого пуст. Нажмите «Добавить карту» или проверьте колоду, чтобы узнать, чего не хватает.</string>
     <string name="check_deck">Чего не хватает в колоде?</string>
     <string name="check_deck_help">Вставьте список колоды (Moxfield, Arena, MTGO, форум…) или откройте файл. Карты считаются по названию, независимо от выпуска.</string>
     <string name="open_file">Открыть файл…</string>
@@ -363,4 +363,9 @@
     <string name="lang_zht">Китайский (традиционный)</string>
     <string name="other_language">Другой язык</string>
     <string name="language_value">Язык: %1$s</string>
+    <string name="open_settings">Открыть настройки</string>
+    <string name="add_copy">Добавить ещё копию</string>
+    <string name="copy_added">Добавлена ещё одна копия: %1$s</string>
+    <string name="deck_none">Колода: нет</string>
+    <string name="edition_hint">Какая ваша? Посмотрите в левый нижний угол карты: код выпуска и номер (например, FDC 163).</string>
 </resources>

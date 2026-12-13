@@ -375,6 +375,14 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
         }
     }
 
+    /** Otra copia igual que las de [group] (estado, idioma, acabado y mazo). */
+    fun addCopy(printing: CardPrinting, group: CollectionGroup) {
+        viewModelScope.launch(Dispatchers.IO) {
+            store.add(printing, group.foil, group.condition, needsReview = false, lang = group.lang, deckId = group.deckId)
+            showMessage(getString(Res.string.copy_added, printing.name))
+        }
+    }
+
     fun setLanguage(group: CollectionGroup, lang: String) {
         viewModelScope.launch(Dispatchers.IO) { store.setLanguage(group, lang) }
     }

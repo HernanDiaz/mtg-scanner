@@ -177,7 +177,7 @@
     <!-- Lista de deseos -->
     <string name="tab_wishlist">愿望单</string>
     <string name="wishlist_summary">愿望单：%1$s</string>
-    <string name="wishlist_empty">愿望单是空的。检查一副套牌看缺哪些牌，或从卡牌页面添加。</string>
+    <string name="wishlist_empty">愿望单是空的。点击“添加卡牌”，或检查一副套牌看缺哪些牌。</string>
     <string name="check_deck">套牌还缺什么？</string>
     <string name="check_deck_help">粘贴套牌列表（Moxfield、Arena、MTGO、论坛等）或打开文件。按牌名计数，不区分系列。</string>
     <string name="open_file">打开文件…</string>
@@ -348,4 +348,9 @@
     <string name="lang_zht">繁体中文</string>
     <string name="other_language">其他语言</string>
     <string name="language_value">语言：%1$s</string>
+    <string name="open_settings">打开设置</string>
+    <string name="add_copy">再添加一张</string>
+    <string name="copy_added">已再添加一张 %1$s</string>
+    <string name="deck_none">套牌：无</string>
+    <string name="edition_hint">哪一个是你的？请看卡牌左下角的系列代码和编号（例如 FDC 163）。</string>
 </resources>

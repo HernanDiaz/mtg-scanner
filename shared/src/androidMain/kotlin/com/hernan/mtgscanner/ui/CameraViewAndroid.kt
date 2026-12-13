@@ -1,6 +1,15 @@
 package com.hernan.mtgscanner.ui
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.core.app.ActivityCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import android.content.pm.PackageManager
 import android.util.Size
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -37,10 +46,35 @@ actual fun CameraView(vm: ScannerViewModel, recognizer: FrameRecognizer, torch: 
     var granted by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
     }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+    /** Denegado del todo: Android ya no vuelve a preguntar y el botón no haría nada. */
+    var blocked by remember { mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        granted = ok
+        val activity = context.findActivity()
+        blocked = !ok && activity != null &&
+            !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA)
+    }
+    // Al volver de los ajustes del sistema (donde se puede dar el permiso), se comprueba otra vez.
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+            }
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
     // El permiso se pide solo al tocar el botón, no al abrir la app.
     if (!granted) {
-        CameraPermissionNeeded { launcher.launch(Manifest.permission.CAMERA) }
+        if (blocked) {
+            CameraPermissionNeeded(onRequest = null, onOpenSettings = {
+                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            })
+        } else {
+            CameraPermissionNeeded(onRequest = { launcher.launch(Manifest.permission.CAMERA) })
+        }
         return
     }
 
@@ -111,4 +145,10 @@ private class ClosableExecutor : java.util.concurrent.Executor {
         closed = true
         delegate.shutdown()
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
