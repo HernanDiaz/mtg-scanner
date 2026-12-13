@@ -605,17 +605,21 @@ class CollectionStore(private val db: Db) : AutoCloseable {
 
     /**
      * Para cada formato, cuántas cartas de las que se ven (un mazo, normalmente) no se
-     * pueden jugar en él: prohibidas, no legales, o restringidas con más de una copia.
+     * pueden jugar en él: prohibidas, no legales, restringidas con más de una copia o con
+     * más copias de las que admite (cuatro; en Commander, una). Vacío si no hay cartas.
      */
     fun formatProblems(filter: CollectionFilter): Map<String, Int> {
         val (where, args) = filterSql(filter.copy(format = null))
         val rows = readableDatabase.rawQuery(
             "SELECT e.name, COALESCE(e.legal, 0), COUNT(*) FROM entries e WHERE $where GROUP BY e.name", args
         ).use { c -> buildList { while (c.moveToNext()) add(Triple(c.getString(0), c.getInt(1), c.getInt(2))) } }
+        // Un mazo vacío no es "legal en todo": sin cartas no se dice nada.
+        if (rows.isEmpty()) return emptyMap()
         return Legality.FORMATS.associateWith { f ->
-            rows.sumOf { (_, bits, n) ->
+            rows.sumOf { (name, bits, n) ->
                 when (Legality.status(bits, f)) {
-                    Legality.Status.LEGAL -> 0
+                    // Las copias de más también impiden jugarlo (en Commander, una de cada).
+                    Legality.Status.LEGAL -> maxOf(0, n - DeckCheck.maxCopies(name, f))
                     Legality.Status.RESTRICTED -> n - 1
                     else -> n
                 }

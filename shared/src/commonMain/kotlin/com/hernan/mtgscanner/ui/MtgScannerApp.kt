@@ -31,6 +31,8 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun MtgScannerApp(services: AppServices, scanner: @Composable () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    // Atrás desde otra pestaña vuelve al escáner (como en otras apps), no cierra la app.
+    PlatformBackHandler(enabled = tab != 0) { tab = 0 }
     // Idioma elegido en la app (o el del móvil): al cambiarlo se vuelve a componer todo.
     val language by services.settings.appLanguage.collectAsState()
     CompositionLocalProvider(LocalServices provides services, LocalAppLocale provides language) {

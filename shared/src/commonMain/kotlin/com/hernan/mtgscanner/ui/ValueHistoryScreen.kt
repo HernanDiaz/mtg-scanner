@@ -84,7 +84,8 @@ fun ValueScreen(
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (ui.updatingPrices) {
                         CircularProgressIndicator(Modifier.size(24.dp))
-                    } else {
+                    } else if ((d?.total?.cards ?: ui.summary.cards) > 0) {
+                        // Sin cartas no hay precios que actualizar.
                         OutlinedButton(onClick = { vm.updatePrices() }) {
                             Icon(Icons.Default.Refresh, null, Modifier.size(18.dp))
                             Spacer(Modifier.size(6.dp))
@@ -119,7 +120,7 @@ fun ValueScreen(
             }
             Movers(stringResource(Res.string.biggest_rises), d.up, currency)
             Movers(stringResource(Res.string.biggest_drops), d.down, currency)
-            if (d.up.isEmpty() && d.down.isEmpty()) {
+            if (d.up.isEmpty() && d.down.isEmpty() && d.points.size >= 2) {
                 Text(stringResource(Res.string.no_price_changes), style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 16.dp))
             }
