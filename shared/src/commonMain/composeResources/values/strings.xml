@@ -501,4 +501,5 @@
     <string name="drive_conflict_explain">This phone and the copy in Drive (saved from %1$s on %2$s, %3$d cards) have both changed since the last sync. The one you choose replaces the other.</string>
     <string name="drive_use_remote">Use Drive's</string>
     <string name="drive_keep_local">Keep this phone's</string>
+    <string name="decklist_off_identity">Not Commander-legal, outside the commander's colors: %1$s</string>
 </resources>

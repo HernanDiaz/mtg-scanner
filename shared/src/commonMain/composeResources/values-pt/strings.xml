@@ -499,4 +499,5 @@
     <string name="drive_conflict_explain">Este celular e a cópia do Drive (salva de %1$s em %2$s, %3$d cartas) mudaram desde a última sincronização. A que você escolher substitui a outra.</string>
     <string name="drive_use_remote">Usar a do Drive</string>
     <string name="drive_keep_local">Manter a deste celular</string>
+    <string name="decklist_off_identity">Não é legal em Commander, fora das cores do comandante: %1$s</string>
 </resources>

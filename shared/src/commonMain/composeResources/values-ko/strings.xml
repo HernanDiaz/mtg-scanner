@@ -485,4 +485,5 @@
     <string name="drive_conflict_explain">마지막 동기화 이후 이 휴대폰과 드라이브의 복사본(%1$s에서 %2$s에 저장, 카드 %3$d장)이 모두 변경되었습니다. 선택한 쪽이 다른 쪽을 대체합니다.</string>
     <string name="drive_use_remote">드라이브 것 사용</string>
     <string name="drive_keep_local">이 휴대폰 것 유지</string>
+    <string name="decklist_off_identity">사령관의 색 밖이라 커맨더에서 사용할 수 없음: %1$s</string>
 </resources>

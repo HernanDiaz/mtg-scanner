@@ -498,4 +498,5 @@
     <string name="drive_conflict_explain">Este móvil y la copia de Drive (guardada desde %1$s el %2$s, %3$d cartas) han cambiado los dos desde la última sincronización. La que elijas sustituye a la otra.</string>
     <string name="drive_use_remote">Usar la de Drive</string>
     <string name="drive_keep_local">Quedarme con la de este móvil</string>
+    <string name="decklist_off_identity">No vale en Commander, fuera de los colores del comandante: %1$s</string>
 </resources>

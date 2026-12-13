@@ -527,4 +527,5 @@
     <string name="drive_conflict_explain">С последней синхронизации изменились и этот телефон, и копия на Диске (сохранена с %1$s %2$s, карт: %3$d). Выбранная заменит другую.</string>
     <string name="drive_use_remote">Взять с Диска</string>
     <string name="drive_keep_local">Оставить с этого телефона</string>
+    <string name="decklist_off_identity">Не подходит для Commander, вне цветов командира: %1$s</string>
 </resources>

@@ -104,10 +104,18 @@ class Catalog(private val db: SQLiteConnection) {
     }
 
     /** Coste de maná, valor de maná y línea de tipo de una carta (de su cara frontal). */
-    data class Oracle(val cmc: Double, val manaCost: String, val type: String)
+    /** [identity]: identidad de color ("WUBRG" en orden; "" incolora); null con un catálogo que no la trae. */
+    data class Oracle(val cmc: Double, val manaCost: String, val type: String, val identity: String? = null)
 
     /** null si no se conoce la carta o el catálogo es anterior a la tabla oracle. */
     fun oracle(name: String): Oracle? = runCatching {
+        var o: Oracle? = null
+        rows("SELECT cmc, mana_cost, type, identity FROM oracle WHERE name = ?", name) { c ->
+            o = Oracle(c.getDouble(0), c.getText(1), c.getText(2), c.getText(3))
+        }
+        o
+    }.recoverCatching {
+        // Catálogo con la tabla oracle pero sin identidad de color.
         var o: Oracle? = null
         rows("SELECT cmc, mana_cost, type FROM oracle WHERE name = ?", name) { c -> o = Oracle(c.getDouble(0), c.getText(1), c.getText(2)) }
         o

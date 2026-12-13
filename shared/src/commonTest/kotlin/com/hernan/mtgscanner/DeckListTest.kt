@@ -71,4 +71,19 @@ class DeckListTest {
         assertEquals("Commander\n1 Krenko, Mob Boss\n\nDeck\n1 Sol Ring\n\nSideboard\n2 Pyroblast", text)
         assertEquals(listOf(COMMANDER, MAIN, SIDE), DeckList.sections(text).map { it.first })
     }
+
+    @Test fun commanderColorIdentity() {
+        val id = mapOf("Ezuri, Renegade Leader" to "G", "Counterspell" to "U", "Sol Ring" to "", "Llanowar Elves" to "G")
+        fun deck(vararg e: DeckList.Entry) = DeckList.lines(e.toList(), emptyMap(), emptyMap(), { null },
+            { n -> id[n]?.let { Catalog.Oracle(1.0, "", "", it) } })
+        val ezuri = DeckList.Entry("Ezuri, Renegade Leader", COMMANDER, 1)
+        val ok = deck(ezuri, DeckList.Entry("Sol Ring", MAIN, 1), DeckList.Entry("Llanowar Elves", MAIN, 1))
+        assertEquals(emptyList(), DeckList.outsideIdentity(ok))
+        val bad = deck(ezuri, DeckList.Entry("Counterspell", MAIN, 1), DeckList.Entry("Sol Ring", MAIN, 1),
+            DeckList.Entry("Counterspell", SIDE, 1))
+        assertEquals(listOf("Counterspell"), DeckList.outsideIdentity(bad).map { it.name })
+        // Sin comandante, o sin datos de identidad, no se juzga.
+        assertEquals(emptyList(), DeckList.outsideIdentity(deck(DeckList.Entry("Counterspell", MAIN, 1))))
+        assertEquals(emptyList(), DeckList.outsideIdentity(deck(DeckList.Entry("Unknown", COMMANDER, 1), DeckList.Entry("Counterspell", MAIN, 1))))
+    }
 }

@@ -499,4 +499,5 @@
     <string name="drive_conflict_explain">Dieses Handy und die Kopie in Drive (gespeichert von %1$s am %2$s, %3$d Karten) haben sich seit der letzten Synchronisierung beide geändert. Die gewählte ersetzt die andere.</string>
     <string name="drive_use_remote">Drive verwenden</string>
     <string name="drive_keep_local">Die dieses Handys behalten</string>
+    <string name="decklist_off_identity">Nicht Commander-legal, außerhalb der Farben des Kommandeurs: %1$s</string>
 </resources>

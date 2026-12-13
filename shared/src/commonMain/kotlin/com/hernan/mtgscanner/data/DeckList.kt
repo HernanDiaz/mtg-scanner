@@ -90,6 +90,16 @@ object DeckList {
         return if (n == 0) null else spells.sumOf { it.oracle!!.cmc * it.quantity } / n
     }
 
+    /** Cartas fuera de la identidad de color del comandante (o comandantes); nada sin comandante o sin datos. */
+    fun outsideIdentity(lines: List<Line>): List<Line> {
+        val commanders = lines.filter { it.entry.section == Section.COMMANDER }
+        if (commanders.isEmpty() || commanders.any { it.oracle?.identity == null }) return emptyList()
+        val allowed = commanders.flatMap { it.oracle!!.identity!!.toList() }.toSet()
+        return lines.filter { l ->
+            l.entry.section == Section.MAIN && l.oracle?.identity?.any { it !in allowed } == true
+        }
+    }
+
     /** "{2}{R}{R}" → "2RR"; "{G/U}" → "G/U". */
     fun shortCost(cost: String): String = cost.replace("{", "").replace("}", "")
 

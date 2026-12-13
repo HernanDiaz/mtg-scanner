@@ -230,7 +230,8 @@ def add_oracle(db, jsonl_path):
             name TEXT PRIMARY KEY,       -- cards.name
             cmc REAL NOT NULL,           -- valor de maná (de la cara frontal en las cartas de dos caras)
             mana_cost TEXT NOT NULL,     -- "{1}{R}" de la cara frontal; "" sin coste
-            type TEXT NOT NULL           -- línea de tipo de la cara frontal ("Legendary Creature — Goblin")
+            type TEXT NOT NULL,          -- línea de tipo de la cara frontal ("Legendary Creature — Goblin")
+            identity TEXT NOT NULL       -- identidad de color ("WUBRG" en orden; "" = incolora), para Commander
         ) WITHOUT ROWID;
         """
     )
@@ -245,8 +246,9 @@ def add_oracle(db, jsonl_path):
         if cmc is None:
             cmc = face.get("cmc", 0)
         rows[name] = (name, float(cmc), face.get("mana_cost") or c.get("mana_cost") or "",
-                      face.get("type_line") or c.get("type_line") or "")
-    db.executemany("INSERT INTO oracle VALUES (?,?,?,?)", rows.values())
+                      face.get("type_line") or c.get("type_line") or "",
+                      "".join(x for x in "WUBRG" if x in (c.get("color_identity") or [])))
+    db.executemany("INSERT INTO oracle VALUES (?,?,?,?,?)", rows.values())
     print(f"oracle: {len(rows)} cartas")
 
 

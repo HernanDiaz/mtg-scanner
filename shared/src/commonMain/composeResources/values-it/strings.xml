@@ -499,4 +499,5 @@
     <string name="drive_conflict_explain">Questo telefono e la copia su Drive (salvata da %1$s il %2$s, %3$d carte) sono cambiati entrambi dall'ultima sincronizzazione. Quella che scegli sostituisce l'altra.</string>
     <string name="drive_use_remote">Usa quella di Drive</string>
     <string name="drive_keep_local">Tieni quella di questo telefono</string>
+    <string name="decklist_off_identity">Non legale in Commander, fuori dai colori del comandante: %1$s</string>
 </resources>

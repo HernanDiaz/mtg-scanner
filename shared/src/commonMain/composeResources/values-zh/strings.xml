@@ -485,4 +485,5 @@
     <string name="drive_conflict_explain">自上次同步以来，这部手机和云端硬盘中的副本（%2$s 从 %1$s 保存，%3$d 张卡）都有改动。你选择的那个会替换另一个。</string>
     <string name="drive_use_remote">使用云端硬盘的</string>
     <string name="drive_keep_local">保留这部手机的</string>
+    <string name="decklist_off_identity">不符合指挥官赛制，超出指挥官的颜色：%1$s</string>
 </resources>

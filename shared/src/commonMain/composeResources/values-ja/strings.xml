@@ -485,4 +485,5 @@
     <string name="drive_conflict_explain">前回の同期以降、このスマホとドライブのコピー（%1$s から %2$s に保存、%3$d 枚）の両方が変更されています。選んだ方がもう一方を置き換えます。</string>
     <string name="drive_use_remote">ドライブの方を使う</string>
     <string name="drive_keep_local">このスマホの方を残す</string>
+    <string name="decklist_off_identity">統率者の色以外のカードがあるため統率者戦では使えません: %1$s</string>
 </resources>

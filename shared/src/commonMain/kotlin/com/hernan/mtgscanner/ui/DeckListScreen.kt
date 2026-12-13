@@ -220,11 +220,14 @@ private fun ColumnScope.DeckListContent(
     val missing = lines.sumOf { it.missing }
     val missingCost = lines.filter { it.missing > 0 }.mapNotNull { l -> vm.catalogPrice(l.printing)?.let { it * l.missing } }
         .takeIf { it.isNotEmpty() }?.sum()
-    val legal = remember(lines) {
+    val legalCards = remember(lines) {
         DeckCheck.Result(lines.filter { it.printing != null }.groupBy { it.name }.map { (name, same) ->
             DeckCheck.Line(name, same.first().printing!!, same.sumOf { it.quantity }, 0)
         }, emptyList()).legalFormats()
     }
+    // Commander: además, todo dentro de la identidad de color del comandante.
+    val offIdentity = remember(lines) { DeckList.outsideIdentity(lines).map { it.name }.distinct() }
+    val legal = if (offIdentity.isEmpty()) legalCards else legalCards - "commander"
     val curve = remember(lines) { DeckList.curve(lines) }
     val average = remember(lines) { DeckList.averageCmc(lines) }
 
@@ -250,6 +253,10 @@ private fun ColumnScope.DeckListContent(
                 else stringResource(Res.string.deck_legal_in, legal.joinToString(", ", transform = Legality::displayName)),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 2.dp),
+            )
+            if (offIdentity.isNotEmpty() && "commander" in legalCards) Text(
+                stringResource(Res.string.decklist_off_identity, offIdentity.joinToString(", ")),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
             )
             if (missing > 0) {
                 Button(onClick = onAddMissing, enabled = !addedMissing, modifier = Modifier.padding(top = 8.dp)) {
