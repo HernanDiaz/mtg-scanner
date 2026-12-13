@@ -86,6 +86,7 @@ fun DeckListDialog(vm: CollectionViewModel, deck: CollectionStore.Deck, currency
     var adding by remember { mutableStateOf(false) }
     var addedMissing by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+    var confirmReplace by remember { mutableStateOf(false) }
     LaunchedEffect(reload) { lines = vm.deckLines(deck.id) }
     fun change(e: DeckList.Entry) = scope.launch { vm.setDeckListLine(deck.id, e); reload++ }
 
@@ -116,10 +117,7 @@ fun DeckListDialog(vm: CollectionViewModel, deck: CollectionStore.Deck, currency
                                 DropdownMenuItem(text = { Text(stringResource(Res.string.decklist_paste)) },
                                     onClick = { menu = false; pasting = true })
                                 DropdownMenuItem(text = { Text(stringResource(Res.string.decklist_use_cards_short)) },
-                                    onClick = {
-                                        menu = false
-                                        scope.launch { vm.setDeckList(deck.id, vm.deckContentsAsList(deck.id)); reload++ }
-                                    })
+                                    onClick = { menu = false; confirmReplace = true })
                             }
                         }
                     }
@@ -145,6 +143,17 @@ fun DeckListDialog(vm: CollectionViewModel, deck: CollectionStore.Deck, currency
         val current = lines.orEmpty().firstOrNull { it.name == name && it.entry.section == DeckList.Section.MAIN }
         change(current?.entry?.copy(quantity = current.quantity + 1) ?: DeckList.Entry(name, DeckList.Section.MAIN, 1))
     }, onDismiss = { adding = false })
+    if (confirmReplace) AlertDialog(
+        onDismissRequest = { confirmReplace = false },
+        text = { Text(stringResource(Res.string.decklist_replace_question)) },
+        confirmButton = {
+            TextButton(onClick = {
+                confirmReplace = false
+                scope.launch { vm.setDeckList(deck.id, vm.deckContentsAsList(deck.id)); addedMissing = false; reload++ }
+            }) { Text(stringResource(Res.string.replace)) }
+        },
+        dismissButton = { TextButton(onClick = { confirmReplace = false }) { Text(stringResource(Res.string.cancel)) } },
+    )
     PlatformBackHandler(enabled = pasting) { pasting = false }
 }
 

@@ -486,4 +486,5 @@
     <string name="drive_use_remote">ドライブの方を使う</string>
     <string name="drive_keep_local">このスマホの方を残す</string>
     <string name="decklist_off_identity">統率者の色以外のカードがあるため統率者戦では使えません: %1$s</string>
+    <string name="decklist_replace_question">リストをデッキ内のカードで置き換えますか？統率者とサイドボードを含む現在のリストは失われます。</string>
 </resources>

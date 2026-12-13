@@ -500,4 +500,5 @@
     <string name="drive_use_remote">Utiliser celle de Drive</string>
     <string name="drive_keep_local">Garder celle de ce téléphone</string>
     <string name="decklist_off_identity">Non légal en Commander, hors des couleurs du commandant : %1$s</string>
+    <string name="decklist_replace_question">Remplacer la liste par les cartes du deck ? La liste actuelle, avec son commandant et sa réserve, sera perdue.</string>
 </resources>

@@ -500,4 +500,5 @@
     <string name="drive_use_remote">Drive verwenden</string>
     <string name="drive_keep_local">Die dieses Handys behalten</string>
     <string name="decklist_off_identity">Nicht Commander-legal, außerhalb der Farben des Kommandeurs: %1$s</string>
+    <string name="decklist_replace_question">Liste durch die Karten im Deck ersetzen? Die aktuelle Liste mit Kommandeur und Sideboard geht verloren.</string>
 </resources>

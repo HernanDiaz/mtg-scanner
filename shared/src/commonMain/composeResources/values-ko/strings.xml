@@ -486,4 +486,5 @@
     <string name="drive_use_remote">드라이브 것 사용</string>
     <string name="drive_keep_local">이 휴대폰 것 유지</string>
     <string name="decklist_off_identity">사령관의 색 밖이라 커맨더에서 사용할 수 없음: %1$s</string>
+    <string name="decklist_replace_question">목록을 덱의 카드로 바꿀까요? 사령관과 사이드보드를 포함한 현재 목록이 사라집니다.</string>
 </resources>

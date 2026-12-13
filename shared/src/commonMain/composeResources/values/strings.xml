@@ -502,4 +502,5 @@
     <string name="drive_use_remote">Use Drive's</string>
     <string name="drive_keep_local">Keep this phone's</string>
     <string name="decklist_off_identity">Not Commander-legal, outside the commander's colors: %1$s</string>
+    <string name="decklist_replace_question">Replace the list with the cards in the deck? The current list, with its commander and sideboard, will be lost.</string>
 </resources>

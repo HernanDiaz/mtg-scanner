@@ -500,4 +500,5 @@
     <string name="drive_use_remote">Usa quella di Drive</string>
     <string name="drive_keep_local">Tieni quella di questo telefono</string>
     <string name="decklist_off_identity">Non legale in Commander, fuori dai colori del comandante: %1$s</string>
+    <string name="decklist_replace_question">Sostituire la lista con le carte del mazzo? La lista attuale, con comandante e sideboard, andrà persa.</string>
 </resources>

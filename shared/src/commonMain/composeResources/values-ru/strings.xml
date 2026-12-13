@@ -528,4 +528,5 @@
     <string name="drive_use_remote">Взять с Диска</string>
     <string name="drive_keep_local">Оставить с этого телефона</string>
     <string name="decklist_off_identity">Не подходит для Commander, вне цветов командира: %1$s</string>
+    <string name="decklist_replace_question">Заменить список картами из колоды? Текущий список с командиром и сайдбордом будет потерян.</string>
 </resources>

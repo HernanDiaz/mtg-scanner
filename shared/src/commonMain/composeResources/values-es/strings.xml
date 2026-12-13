@@ -499,4 +499,5 @@
     <string name="drive_use_remote">Usar la de Drive</string>
     <string name="drive_keep_local">Quedarme con la de este móvil</string>
     <string name="decklist_off_identity">No vale en Commander, fuera de los colores del comandante: %1$s</string>
+    <string name="decklist_replace_question">¿Sustituir la lista por las cartas del mazo? Se perderá la lista actual, con su comandante y su banquillo.</string>
 </resources>
