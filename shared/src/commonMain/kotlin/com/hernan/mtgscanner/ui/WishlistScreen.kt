@@ -1,5 +1,8 @@
 package com.hernan.mtgscanner.ui
 
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -71,6 +74,7 @@ fun WishlistScreen(vm: WishlistViewModel = LocalServices.current.let { s -> view
     var checking by remember { mutableStateOf(false) }
     var viewing by remember { mutableStateOf<CollectionStore.Wish?>(null) }
     var adding by remember { mutableStateOf(false) }
+    var alerting by remember { mutableStateOf<CollectionStore.Wish?>(null) }
 
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
@@ -91,7 +95,8 @@ fun WishlistScreen(vm: WishlistViewModel = LocalServices.current.let { s -> view
         // Abajo, sitio para que el botón de añadir no tape la última carta.
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
             items(ui.items, key = { it.name }) { w ->
-                WishRow(w, ui.currency, onClick = { viewing = w }, onQuantity = { vm.setQuantity(w.name, it) })
+                WishRow(w, ui.currency, onClick = { viewing = w }, onQuantity = { vm.setQuantity(w.name, it) },
+                    onAlert = { alerting = w })
                 HorizontalDivider()
             }
         }
@@ -123,10 +128,52 @@ fun WishlistScreen(vm: WishlistViewModel = LocalServices.current.let { s -> view
         }
     }
     if (checking) DeckCheckDialog(vm, ui.currency, onDismiss = { checking = false })
+    alerting?.let { w ->
+        val askPermission = rememberNotificationPermission()
+        TargetPriceDialog(w, ui.currency,
+            onSave = { target -> vm.setTarget(w.name, target); if (target != null) askPermission(); alerting = null },
+            onDismiss = { alerting = null })
+    }
+}
+
+/** "Avísame cuando cueste 5,00 € o menos": el precio objetivo de una carta de la lista. */
+@Composable
+private fun TargetPriceDialog(w: CollectionStore.Wish, currency: Currency, onSave: (Double?) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf(w.target?.let(::moneyText) ?: w.unitPrice?.let { moneyText(it * 0.8) }.orEmpty()) }
+    val value = text.replace(',', '.').toDoubleOrNull()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(AppIcons.Notifications, null) },
+        title = { Text(w.name) },
+        text = {
+            Column {
+                Text(stringResource(Res.string.target_explain, formatPrice(w.unitPrice, currency)))
+                TextInput(
+                    value = text,
+                    onValueChange = { t -> text = t.filter { it.isDigit() || it == '.' || it == ',' }.take(9) },
+                    singleLine = true,
+                    label = { Text(stringResource(Res.string.target_label)) },
+                    trailingIcon = { Text(currency.symbol) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                Text(stringResource(if (isIos) Res.string.alerts_when_ios else Res.string.alerts_when_android),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp))
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(value) }, enabled = value != null && value > 0) { Text(stringResource(Res.string.save)) } },
+        dismissButton = {
+            Row {
+                if (w.target != null) TextButton(onClick = { onSave(null) }) { Text(stringResource(Res.string.remove_alert)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
+            }
+        },
+    )
 }
 
 @Composable
-private fun WishRow(w: CollectionStore.Wish, currency: Currency, onClick: () -> Unit, onQuantity: (Int) -> Unit) {
+private fun WishRow(w: CollectionStore.Wish, currency: Currency, onClick: () -> Unit, onQuantity: (Int) -> Unit, onAlert: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -139,6 +186,15 @@ private fun WishRow(w: CollectionStore.Wish, currency: Currency, onClick: () -> 
                 style = MaterialTheme.typography.bodySmall)
             // Lo que cuestan todas las que quieres.
             Text(formatPrice(w.unitPrice?.times(w.quantity), currency), fontWeight = FontWeight.Bold)
+            w.target?.let { t ->
+                val reached = w.unitPrice != null && w.unitPrice <= t
+                Text(stringResource(if (reached) Res.string.target_reached else Res.string.target_short, formatPrice(t, currency)),
+                    style = MaterialTheme.typography.bodySmall, color = if (reached) GAIN_COLOR else MaterialTheme.colorScheme.tertiary)
+            }
+        }
+        IconButton(onClick = onAlert, modifier = Modifier.size(36.dp)) {
+            Icon(AppIcons.Notifications, stringResource(Res.string.target_label),
+                tint = if (w.target != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
         }
         FilledTonalIconButton(onClick = { onQuantity(w.quantity - 1) }, modifier = Modifier.size(36.dp)) { Text("−") }
         Text("${w.quantity}", fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp))
@@ -160,6 +216,8 @@ private fun DeckCheckDialog(vm: WishlistViewModel, currency: Currency, onDismiss
     var working by remember { mutableStateOf(false) }
     var added by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
+    var naming by remember { mutableStateOf(false) }
+    var savedAs by remember { mutableStateOf<String?>(null) }
     val openFile = rememberOpenDocument { uri ->
         scope.launch { runCatching { vm.readFile(uri) }.onSuccess { text = it } }
     }
@@ -203,11 +261,36 @@ private fun DeckCheckDialog(vm: WishlistViewModel, currency: Currency, onDismiss
                                 Text(stringResource(if (copied) Res.string.copied else Res.string.copy_missing))
                             }
                         }
-                        OutlinedButton(onClick = { result = null; added = false; copied = false }) { Text(stringResource(Res.string.another_list)) }
+                        OutlinedButton(onClick = { naming = true }, enabled = savedAs == null) {
+                            Text(savedAs?.let { stringResource(Res.string.saved_as_deck, it) } ?: stringResource(Res.string.save_as_deck))
+                        }
+                        OutlinedButton(onClick = { result = null; added = false; copied = false; savedAs = null }) { Text(stringResource(Res.string.another_list)) }
                     }
                 }
             }
         }
+    }
+    if (naming) {
+        var name by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { naming = false },
+            title = { Text(stringResource(Res.string.save_as_deck)) },
+            text = {
+                Column {
+                    Text(stringResource(Res.string.save_as_deck_help), style = MaterialTheme.typography.bodySmall)
+                    TextInput(value = name, onValueChange = { name = it }, singleLine = true,
+                        label = { Text(stringResource(Res.string.deck_name)) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = name.isNotBlank(), onClick = {
+                    val n = name.trim()
+                    naming = false
+                    scope.launch { vm.saveAsDeck(n, text); savedAs = n }
+                }) { Text(stringResource(Res.string.save)) }
+            },
+            dismissButton = { TextButton(onClick = { naming = false }) { Text(stringResource(Res.string.cancel)) } },
+        )
     }
 }
 

@@ -53,6 +53,8 @@ internal fun SettingsDialog(
     onCardPhotos: () -> Unit,
     onTestPhotos: () -> Unit,
     onConditionPricing: () -> Unit,
+    onPriceSource: () -> Unit,
+    onAlerts: () -> Unit,
     onLanguage: () -> Unit,
     onFeedback: () -> Unit,
     onDeleteAll: () -> Unit,
@@ -82,7 +84,9 @@ internal fun SettingsDialog(
                 }
 
                 SectionTitle(stringResource(Res.string.prices_short))
+                Item(AppIcons.Euro, stringResource(Res.string.price_source_menu), onPriceSource)
                 Item(AppIcons.Sell, stringResource(Res.string.condition_pricing_menu), onConditionPricing)
+                Item(AppIcons.Notifications, stringResource(Res.string.alerts_menu), onAlerts)
 
                 SectionTitle(stringResource(Res.string.settings_app))
                 Item(AppIcons.Translate, stringResource(Res.string.language_menu), onLanguage)

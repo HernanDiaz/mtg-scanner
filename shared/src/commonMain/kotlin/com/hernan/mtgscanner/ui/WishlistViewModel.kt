@@ -8,6 +8,8 @@ import com.hernan.mtgscanner.data.CollectionImport
 import com.hernan.mtgscanner.data.CollectionStore
 import com.hernan.mtgscanner.data.Currency
 import com.hernan.mtgscanner.data.DeckCheck
+import com.hernan.mtgscanner.data.DeckList
+import com.hernan.mtgscanner.data.PriceAlerts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +45,14 @@ class WishlistViewModel(private val app: AppServices) : ViewModel() {
         }
     }
 
+    /** Avisar cuando la carta cueste [target] o menos (null = sin aviso). */
+    fun setTarget(name: String, target: Double?) {
+        viewModelScope.launch(Dispatchers.IO) {
+            store.setWishTarget(name, target, settings.currency.value)
+            app.alerts?.update(PriceAlerts.wanted(store, settings))
+        }
+    }
+
     fun setQuantity(name: String, quantity: Int) {
         viewModelScope.launch(Dispatchers.IO) { store.setWishQuantity(name, quantity) }
     }
@@ -64,6 +74,13 @@ class WishlistViewModel(private val app: AppServices) : ViewModel() {
         val catalog = app.catalog.await()
         val resolved = CollectionImport.resolve(CollectionImport.parse(text), catalog.importLookup)
         DeckCheck.check(resolved, store.ownedByName())
+    }
+
+    /** Guarda la lista como un mazo nuevo (con su lista de cartas, se tengan o no). */
+    suspend fun saveAsDeck(name: String, text: String) = withContext(Dispatchers.IO) {
+        val (entries, _) = DeckList.read(text, app.catalog.await().importLookup)
+        val id = store.createDeck(name)
+        store.setDeckList(id, entries)
     }
 
     suspend fun readFile(uri: String): String = withContext(Dispatchers.IO) {

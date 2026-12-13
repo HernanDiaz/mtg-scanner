@@ -37,6 +37,10 @@ object CollectionExport {
         val needsReview: Boolean = false,
         /** Fotos de estas copias, como se llaman en el zip ([CardPhotos]). */
         val photos: List<String> = emptyList(),
+        /** Para cambio o venta. */
+        val forTrade: Boolean = false,
+        /** Precio de compra medio por copia (en la moneda exportada); null si no se apuntó. */
+        val paid: Double? = null,
     )
 
     /**
@@ -50,14 +54,14 @@ object CollectionExport {
         deckName: (Long?) -> String?,
         hasPhoto: (Long) -> Boolean,
     ): Pair<List<Line>, Map<Long, String>> {
-        fun key(cardId: String, foil: Boolean, condition: String, lang: String, deck: String?, review: Boolean) =
-            listOf(cardId, foil, condition, lang) + if (detailed) listOf(deck, review) else emptyList()
+        fun key(cardId: String, foil: Boolean, condition: String, lang: String, deck: String?, review: Boolean, trade: Boolean) =
+            listOf(cardId, foil, condition, lang, trade) + if (detailed) listOf(deck, review) else emptyList()
         val byLine = entries.filter { hasPhoto(it.id) }.groupBy {
-            key(it.cardId, it.foil, it.condition, it.lang, deckName(it.deckId), it.needsReview)
+            key(it.cardId, it.foil, it.condition, it.lang, deckName(it.deckId), it.needsReview, it.forTrade)
         }
         val names = LinkedHashMap<Long, String>()
         val out = lines.map { l ->
-            val ids = byLine[key(l.cardId, l.foil, l.condition, l.lang, l.deck, l.needsReview)].orEmpty().map { it.id }.sorted()
+            val ids = byLine[key(l.cardId, l.foil, l.condition, l.lang, l.deck, l.needsReview, l.forTrade)].orEmpty().map { it.id }.sorted()
             if (ids.isEmpty()) l else l.copy(photos = ids.map { id -> photoName(id, l).also { names[id] = it } })
         }
         return out to names
@@ -75,12 +79,15 @@ object CollectionExport {
         detailed: Boolean = false,
     ): List<Line> =
         groups.groupBy {
-            listOf(it.cardId, it.foil, it.condition, it.lang) + if (detailed) listOf(it.deckId, it.needsReview) else emptyList()
+            listOf(it.cardId, it.foil, it.condition, it.lang, it.forTrade) + if (detailed) listOf(it.deckId, it.needsReview) else emptyList()
         }.values.map { same ->
             val g = same.first()
+            val paidCount = same.sumOf { it.paidCount }
             Line(g.cardId, g.name, g.setCode, setName(g.setCode), g.collectorNumber, g.foil, g.condition,
                 g.lang, same.sumOf { it.quantity }, g.unitPrice,
-                deck = if (detailed) deckName(g.deckId) else null, needsReview = detailed && g.needsReview)
+                deck = if (detailed) deckName(g.deckId) else null, needsReview = detailed && g.needsReview,
+                forTrade = g.forTrade,
+                paid = if (paidCount == 0) null else same.sumOf { it.paidTotal ?: 0.0 } / paidCount)
         }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, Line::name).thenBy { it.setCode }.thenBy { it.deck.orEmpty() })
 
     fun render(format: Format, lines: List<Line>, currency: Currency, english: Boolean = false): String = when (format) {
@@ -101,27 +108,28 @@ object CollectionExport {
         val photosHeader = if (!photos) emptyArray() else arrayOf(if (english) "Photos" else "Fotos")
         if (english) {
             row("Quantity", "Name", "Set name", "Set code", "Number", "Language", "Condition", "Foil", "Deck", "Needs review",
-                "Unit price ($c)", "Total price ($c)", "Scryfall ID", *photosHeader)
+                "Unit price ($c)", "Total price ($c)", "Scryfall ID", "For trade", "Purchase price ($c)", *photosHeader)
         } else {
             row("Cantidad", "Nombre", "Edición", "Código", "Número", "Idioma", "Estado", "Foil", "Mazo", "Por revisar",
-                "Precio unidad ($c)", "Precio total ($c)", "Scryfall ID", *photosHeader)
+                "Precio unidad ($c)", "Precio total ($c)", "Scryfall ID", "Para cambio", "Precio de compra ($c)", *photosHeader)
         }
         val yes = if (english) "yes" else "sí"
         for (l in lines) {
             val photoCell = if (!photos) emptyArray() else arrayOf(l.photos.joinToString("; ") { "$PHOTOS_FOLDER/$it" })
             row(l.quantity.toString(), l.name, l.setName, l.setCode.uppercase(), l.collectorNumber,
                 l.lang.uppercase(), l.condition, if (l.foil) yes else "no", l.deck.orEmpty(), if (l.needsReview) yes else "",
-                l.unitPrice?.let(::money) ?: "", l.unitPrice?.let { money(it * l.quantity) } ?: "", l.cardId, *photoCell)
+                l.unitPrice?.let(::money) ?: "", l.unitPrice?.let { money(it * l.quantity) } ?: "", l.cardId,
+                if (l.forTrade) yes else "", l.paid?.let(::money) ?: "", *photoCell)
         }
     }
 
     /** Formato de importación de colecciones de Moxfield. */
     fun moxfield(lines: List<Line>): String = buildString {
         row("Count", "Tradelist Count", "Name", "Edition", "Condition", "Language", "Foil", "Tags",
-            "Last Modified", "Collector Number")
+            "Last Modified", "Collector Number", "Purchase Price")
         for (l in lines) {
-            row(l.quantity.toString(), "0", l.name, l.setCode.lowercase(), MOXFIELD_CONDITION[l.condition] ?: "Near Mint",
-                LANGUAGE_NAME[l.lang] ?: "English", if (l.foil) "foil" else "", "", "", l.collectorNumber)
+            row(l.quantity.toString(), if (l.forTrade) l.quantity.toString() else "0", l.name, l.setCode.lowercase(), MOXFIELD_CONDITION[l.condition] ?: "Near Mint",
+                LANGUAGE_NAME[l.lang] ?: "English", if (l.foil) "foil" else "", "", "", l.collectorNumber, l.paid?.let(::money) ?: "")
         }
     }
 

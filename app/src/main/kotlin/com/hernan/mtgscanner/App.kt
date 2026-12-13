@@ -13,6 +13,8 @@ import com.hernan.mtgscanner.data.AndroidFiles
 import com.hernan.mtgscanner.data.AndroidBackupTarget
 import com.hernan.mtgscanner.data.AutoBackup
 import com.hernan.mtgscanner.data.WorkManagerBackupScheduler
+import com.hernan.mtgscanner.data.WorkManagerAlertScheduler
+import com.hernan.mtgscanner.data.PriceAlerts
 import com.hernan.mtgscanner.data.CardmarketPrices
 import com.hernan.mtgscanner.data.PriceUpdater
 import com.hernan.mtgscanner.ui.AppServices
@@ -42,6 +44,7 @@ class App : Application(), SingletonImageLoader.Factory, AppServices {
     override val prices by lazy { PriceUpdater(collection, CardmarketPrices(cacheDir.path)) }
     override val autoBackup by lazy { AutoBackup(this, AndroidBackupTarget(this), WorkManagerBackupScheduler(this)) }
     override val files by lazy { AndroidFiles(this) }
+    override val alerts by lazy { WorkManagerAlertScheduler(this) }
     /** Herramienta de depuración: solo en las builds de depuración, no en la versión publicada. */
     override val testPhotos by lazy {
         val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
@@ -57,6 +60,8 @@ class App : Application(), SingletonImageLoader.Factory, AppServices {
         com.hernan.mtgscanner.data.appContext = this
         catalog = scope.async { openCatalog(this@App) }
         autoBackup.ensureScheduled()
+        // Alertas de precio: la comprobación diaria solo si hay alguna pedida.
+        scope.launch { runCatching { alerts.update(PriceAlerts.wanted(collection, settings)) } }
         // Fotos de cartas que se borraron (en la sesión anterior: hasta salir se pueden recuperar con "Deshacer").
         scope.launch { runCatching { cardPhotos.removeOrphans(collection.allEntryIds()) } }
         // Valor según el estado: la colección lo aplica al calcular totales y filas.

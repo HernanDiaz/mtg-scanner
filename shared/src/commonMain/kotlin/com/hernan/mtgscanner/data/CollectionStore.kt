@@ -14,6 +14,8 @@ data class CollectionFilter(
     val colors: Set<Char> = emptySet(),
     /** Solo cartas que se pueden jugar en este formato ([Legality.FORMATS]); null = todas. */
     val format: String? = null,
+    /** Solo las cartas marcadas para cambio o venta. */
+    val forTrade: Boolean = false,
     /** Nombres (en inglés) que también casan con [query] en otro idioma ("rayo" -> Lightning Bolt). */
     val alsoNames: List<String> = emptyList(),
 )
@@ -51,7 +53,16 @@ class CollectionStore(private val db: Db) : AutoCloseable {
     private val _version = MutableStateFlow(0)
     val version: StateFlow<Int> = _version
 
-    data class Summary(val cards: Int, val total: Double, val pendingReview: Int)
+    data class Summary(
+        val cards: Int, val total: Double, val pendingReview: Int,
+        /** Copias con precio de compra (en la moneda que se ve), lo pagado por ellas y lo que valen ahora. */
+        val paidCards: Int = 0, val paid: Double = 0.0, val paidValue: Double = 0.0,
+        /** Copias marcadas para cambio o venta. */
+        val forTrade: Int = 0,
+    ) {
+        /** Ganancia (o pérdida) de las copias con precio de compra. */
+        val gain get() = paidValue - paid
+    }
 
     data class Deck(val id: Long, val name: String, val cards: Int)
 
@@ -74,7 +85,10 @@ class CollectionStore(private val db: Db) : AutoCloseable {
                 art BLOB,
                 deck_id INTEGER,
                 colors TEXT,
-                legal INTEGER
+                legal INTEGER,
+                paid REAL,
+                paid_cur TEXT,
+                for_trade INTEGER NOT NULL DEFAULT 0
             )
             """
         )
@@ -93,6 +107,8 @@ class CollectionStore(private val db: Db) : AutoCloseable {
         createDecksTable(db)
         createWishlistTable(db)
         createHistoryTables(db)
+        addAlerts(db)
+        createDeckListTable(db)
     }
 
     private fun onUpgrade(db: Db, oldVersion: Int, @Suppress("UNUSED_PARAMETER") newVersion: Int) {
@@ -118,6 +134,16 @@ class CollectionStore(private val db: Db) : AutoCloseable {
         if (oldVersion < 7) createHistoryTables(db)
         // v8: legalidad por formato (la rellena updateLegality).
         if (oldVersion < 8) db.execSQL("ALTER TABLE entries ADD COLUMN legal INTEGER")
+        // v9: precio de compra (y su moneda) y cartas para cambio o venta.
+        if (oldVersion < 9) {
+            db.execSQL("ALTER TABLE entries ADD COLUMN paid REAL")
+            db.execSQL("ALTER TABLE entries ADD COLUMN paid_cur TEXT")
+            db.execSQL("ALTER TABLE entries ADD COLUMN for_trade INTEGER NOT NULL DEFAULT 0")
+        }
+        // v10: alertas de precio (precio objetivo en la lista de deseos y registro de avisos).
+        if (oldVersion < 10) addAlerts(db)
+        // v11: listas de mazo (las cartas que lleva cada mazo, se tengan o no).
+        if (oldVersion < 11) createDeckListTable(db)
     }
 
     /**
@@ -166,6 +192,45 @@ class CollectionStore(private val db: Db) : AutoCloseable {
         )
     }
 
+    /**
+     * Alertas de precio (v9): precio objetivo de cada carta de la lista de deseos (y si ya
+     * se avisó, para no repetir) y el registro de los avisos dados.
+     */
+    private fun addAlerts(db: Db) {
+        db.execSQL("ALTER TABLE wishlist ADD COLUMN target REAL")
+        db.execSQL("ALTER TABLE wishlist ADD COLUMN target_cur TEXT")
+        db.execSQL("ALTER TABLE wishlist ADD COLUMN target_hit INTEGER NOT NULL DEFAULT 0")
+        db.execSQL(
+            """
+            CREATE TABLE alert_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                day TEXT NOT NULL,           -- yyyy-MM-dd
+                kind TEXT NOT NULL,          -- TARGET, RISE, DROP
+                card_id TEXT NOT NULL,
+                name TEXT NOT NULL,
+                before REAL,
+                now REAL NOT NULL,
+                currency TEXT NOT NULL
+            )
+            """
+        )
+    }
+
+    private fun createDeckListTable(db: Db) {
+        db.execSQL(
+            """
+            CREATE TABLE deck_list (
+                deck_id INTEGER NOT NULL,
+                name TEXT NOT NULL,          -- nombre de la carta (cards.name del catálogo)
+                section TEXT NOT NULL,       -- COMMANDER, MAIN, SIDE
+                quantity INTEGER NOT NULL,
+                card_id TEXT,                -- impresión elegida (imagen y precio)
+                PRIMARY KEY (deck_id, name, section)
+            )
+            """
+        )
+    }
+
     private fun createDecksTable(db: Db) {
         db.execSQL("CREATE TABLE decks (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)")
     }
@@ -192,6 +257,7 @@ class CollectionStore(private val db: Db) : AutoCloseable {
     private fun insertEntry(
         db: Db, card: CardPrinting, foil: Boolean, condition: String, needsReview: Boolean,
         lang: String, art: ByteArray?, deckId: Long?,
+        paid: Double? = null, paidCurrency: String? = null, forTrade: Boolean = false,
     ): Long = db.insertOrThrow("entries", null, ContentValues().apply {
         put("card_id", card.id)
         put("name", card.name)
@@ -206,6 +272,8 @@ class CollectionStore(private val db: Db) : AutoCloseable {
         put("deck_id", deckId)
         put("colors", card.colors)
         put("legal", card.legality)
+        if (paid != null && paidCurrency != null) { put("paid", paid); put("paid_cur", paidCurrency) }
+        put("for_trade", if (forTrade) 1 else 0)
     })
 
     /**
@@ -218,9 +286,14 @@ class CollectionStore(private val db: Db) : AutoCloseable {
         val db = writableDatabase
         db.beginTransaction()
         try {
+            // Las listas de mazo no van en el fichero: se guardan y vuelven a su mazo por el nombre.
+            val listDecks = if (!replace) emptyMap() else db.rawQuery(
+                "SELECT DISTINCT d.id, d.name FROM decks d JOIN deck_list l ON l.deck_id = d.id", null,
+            ).use { c -> buildMap { while (c.moveToNext()) put(c.getLong(0), c.getString(1)) } }
             if (replace) {
                 db.delete("entries", null, null)
                 db.delete("decks", null, null)
+                db.execSQL("UPDATE deck_list SET deck_id = -deck_id")
             }
             val deckIds = HashMap<String, Long>()
             db.rawQuery("SELECT id, name FROM decks", null).use { c ->
@@ -237,11 +310,19 @@ class CollectionStore(private val db: Db) : AutoCloseable {
                     }
                 } ?: defaultDeck.takeUnless { replace }
                 repeat(item.quantity) {
-                    insertEntry(db, item.card, item.foil, item.condition, item.needsReview, item.lang, null, deck)
+                    insertEntry(db, item.card, item.foil, item.condition, item.needsReview, item.lang, null, deck,
+                        item.paid, item.paidCurrency, item.forTrade)
                 }
                 seedPrice(db, item.card)
                 count += item.quantity
             }
+            for ((oldId, name) in listDecks) {
+                val id = deckIds.getOrPut(name.trim().lowercase()) {
+                    db.insertOrThrow("decks", null, ContentValues().apply { put("name", name) })
+                }
+                db.execSQL("UPDATE deck_list SET deck_id = ? WHERE deck_id = ?", arrayOf<Any>(id, -oldId))
+            }
+            db.execSQL("DELETE FROM deck_list WHERE deck_id < 0")
             db.setTransactionSuccessful()
             return count
         } finally {
@@ -403,6 +484,12 @@ class CollectionStore(private val db: Db) : AutoCloseable {
         val moveDeck: Boolean = false,
         /** Dar por buena la edición sugerida. */
         val confirm: Boolean = false,
+        /** Marcar (o desmarcar) para cambio o venta. */
+        val forTrade: Boolean? = null,
+        /** Con [setPaid], el precio de compra por copia en [paidCurrency] (null = quitarlo). */
+        val paid: Double? = null,
+        val paidCurrency: String? = null,
+        val setPaid: Boolean = false,
     )
 
     /**
@@ -417,6 +504,11 @@ class CollectionStore(private val db: Db) : AutoCloseable {
             change.foil?.let { put("foil", if (it) 1 else 0) }
             if (change.moveDeck) { if (change.deckId == null) putNull("deck_id") else put("deck_id", change.deckId) }
             if (change.confirm) put("needs_review", 0)
+            change.forTrade?.let { put("for_trade", if (it) 1 else 0) }
+            if (change.setPaid) {
+                if (change.paid == null || change.paidCurrency == null) { putNull("paid"); putNull("paid_cur") }
+                else { put("paid", change.paid); put("paid_cur", change.paidCurrency) }
+            }
         }
         updateCopies(group, count, values, chosen)
     }
@@ -470,6 +562,20 @@ class CollectionStore(private val db: Db) : AutoCloseable {
         }
     }
 
+    /** Marca o desmarca para cambio o venta todas las copias de varios grupos (selección múltiple). */
+    fun setForTradeMany(groups: Collection<CollectionGroup>, forTrade: Boolean) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val values = ContentValues().apply { put("for_trade", if (forTrade) 1 else 0) }
+            groups.forEach { db.update("entries", values, GROUP_WHERE, it.whereArgs()) }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+            changed()
+        }
+    }
+
     /** Cambia el estado de una copia (la recién escaneada). */
     fun setEntryCondition(entryId: Long, condition: String) {
         writableDatabase.update("entries", ContentValues().apply { put("condition", condition) }, "id = ?", arrayOf(entryId.toString()))
@@ -491,6 +597,14 @@ class CollectionStore(private val db: Db) : AutoCloseable {
             group.whereArgs(),
         ).use { c ->
             buildList { while (c.moveToNext()) add(c.getLong(0)) }
+        }
+
+    /** Edición -> impresión -> copias que tienes (para completar ediciones). */
+    fun ownedCopiesBySet(): Map<String, Map<String, Int>> =
+        readableDatabase.rawQuery("SELECT set_code, card_id, COUNT(*) FROM entries GROUP BY set_code, card_id", null).use { c ->
+            val out = HashMap<String, HashMap<String, Int>>()
+            while (c.moveToNext()) out.getOrPut(c.getString(0)) { HashMap() }[c.getString(1)] = c.getInt(2)
+            out
         }
 
     /** Copias de una carta en la colección, contando todas sus ediciones. */
@@ -548,15 +662,16 @@ class CollectionStore(private val db: Db) : AutoCloseable {
 
 
     fun entryKeys(): List<EntryKey> =
-        readableDatabase.rawQuery("SELECT id, card_id, foil, condition, lang, deck_id, needs_review FROM entries", null).use { c ->
+        readableDatabase.rawQuery("SELECT id, card_id, foil, condition, lang, deck_id, needs_review, for_trade FROM entries", null).use { c ->
             buildList {
                 while (c.moveToNext()) add(EntryKey(c.getLong(0), c.getString(1), c.getInt(2) != 0, c.getString(3),
-                    c.getString(4), if (c.isNull(5)) null else c.getLong(5), c.getInt(6) != 0))
+                    c.getString(4), if (c.isNull(5)) null else c.getLong(5), c.getInt(6) != 0, c.getInt(7) != 0))
             }
         }
 
     private fun CollectionGroup.whereArgs() = arrayOf(
         cardId, if (foil) "1" else "0", condition, lang, if (needsReview) "1" else "0", (deckId ?: NO_DECK).toString(),
+        if (forTrade) "1" else "0",
     )
 
     /**
@@ -651,6 +766,7 @@ class CollectionStore(private val db: Db) : AutoCloseable {
         db.beginTransaction()
         try {
             db.execSQL("UPDATE entries SET deck_id = NULL WHERE deck_id = ?", arrayOf<Any>(id))
+            db.delete("deck_list", "deck_id = ?", arrayOf(id.toString()))
             db.delete("decks", "id = ?", arrayOf(id.toString()))
             db.setTransactionSuccessful()
         } finally {
@@ -658,6 +774,80 @@ class CollectionStore(private val db: Db) : AutoCloseable {
             changed()
         }
     }
+
+    // ------------------------------------------------------------------ listas de mazo
+
+    fun deckList(deckId: Long): List<DeckList.Entry> =
+        readableDatabase.rawQuery(
+            "SELECT name, section, quantity, card_id FROM deck_list WHERE deck_id = ? ORDER BY name COLLATE NOCASE",
+            arrayOf(deckId.toString()),
+        ).use { c ->
+            buildList {
+                while (c.moveToNext()) {
+                    val section = runCatching { DeckList.Section.valueOf(c.getString(1)) }.getOrDefault(DeckList.Section.MAIN)
+                    add(DeckList.Entry(c.getString(0), section, c.getInt(2), if (c.isNull(3)) null else c.getString(3)))
+                }
+            }
+        }
+
+    /** Mazos con lista y sus cartas (principal y comandante). */
+    fun deckListSizes(): Map<Long, Int> =
+        readableDatabase.rawQuery(
+            "SELECT deck_id, SUM(quantity) FROM deck_list WHERE section != 'SIDE' GROUP BY deck_id", null,
+        ).use { c -> buildMap { while (c.moveToNext()) put(c.getLong(0), c.getInt(1)) } }
+
+    /** Sustituye toda la lista del mazo. */
+    fun setDeckList(deckId: Long, entries: List<DeckList.Entry>) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("deck_list", "deck_id = ?", arrayOf(deckId.toString()))
+            entries.filter { it.quantity > 0 }.groupBy { it.name to it.section }.forEach { (_, same) ->
+                db.insertOrThrow("deck_list", null, deckListValues(deckId, same.first().copy(quantity = same.sumOf { it.quantity })))
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+            changed()
+        }
+    }
+
+    /** Cambia o añade una línea; con cantidad 0 la quita. */
+    fun setDeckListLine(deckId: Long, entry: DeckList.Entry) {
+        val db = writableDatabase
+        if (entry.quantity <= 0) {
+            db.delete("deck_list", "deck_id = ? AND name = ? AND section = ?", arrayOf(deckId.toString(), entry.name, entry.section.name))
+        } else {
+            db.insertWithOnConflict("deck_list", null, deckListValues(deckId, entry), Db.CONFLICT_REPLACE)
+        }
+        changed()
+    }
+
+    private fun deckListValues(deckId: Long, e: DeckList.Entry) = ContentValues().apply {
+        put("deck_id", deckId); put("name", e.name); put("section", e.section.name); put("quantity", e.quantity)
+        if (e.cardId != null) put("card_id", e.cardId) else putNull("card_id")
+    }
+
+    /** Copias de cada carta que están en el mazo [deckId] (por nombre). */
+    fun ownedInDeck(deckId: Long): Map<String, Int> =
+        readableDatabase.rawQuery("SELECT name, COUNT(*) FROM entries WHERE deck_id = ? GROUP BY name", arrayOf(deckId.toString()))
+            .use { c -> buildMap { while (c.moveToNext()) put(c.getString(0), c.getInt(1)) } }
+
+    /** Las cartas que hay ahora en el mazo, como lista (todas en el principal), con la impresión más repetida. */
+    fun deckContentsAsList(deckId: Long): List<DeckList.Entry> =
+        readableDatabase.rawQuery(
+            "SELECT name, COUNT(*), card_id FROM entries WHERE deck_id = ? GROUP BY name, card_id ORDER BY COUNT(*) DESC",
+            arrayOf(deckId.toString()),
+        ).use { c ->
+            val out = LinkedHashMap<String, DeckList.Entry>()
+            while (c.moveToNext()) {
+                val name = c.getString(0)
+                val prev = out[name]
+                out[name] = prev?.copy(quantity = prev.quantity + c.getInt(1))
+                    ?: DeckList.Entry(name, DeckList.Section.MAIN, c.getInt(1), c.getString(2))
+            }
+            out.values.toList()
+        }
 
     // ------------------------------------------------------------------ precios
 
@@ -824,6 +1014,10 @@ class CollectionStore(private val db: Db) : AutoCloseable {
         val collectorNumber: String,
         val quantity: Int,
         val unitPrice: Double?,
+        /** Avisar cuando cueste esto o menos (en la moneda que se ve); null = sin aviso. */
+        val target: Double? = null,
+        /** Ya se avisó de que ha llegado al precio objetivo (no se repite hasta que vuelva a subir). */
+        val targetHit: Boolean = false,
     ) {
         val smallImageUrl get() = "https://cards.scryfall.io/small/front/${cardId[0]}/${cardId[1]}/$cardId.jpg"
     }
@@ -832,15 +1026,61 @@ class CollectionStore(private val db: Db) : AutoCloseable {
         // Mismo precio que una copia normal (no foil) en la colección.
         val price = priceExpr(currency, kind).replace("e.foil", "0")
         return readableDatabase.rawQuery(
-            "SELECT w.name, w.card_id, w.set_code, w.collector_number, w.quantity, $price " +
+            "SELECT w.name, w.card_id, w.set_code, w.collector_number, w.quantity, $price, " +
+                "CASE WHEN w.target_cur = '${currency.name}' THEN w.target END, w.target_hit " +
                 "FROM wishlist w LEFT JOIN prices p ON p.card_id = w.card_id ORDER BY w.name COLLATE NOCASE", null
         ).use { c ->
             buildList {
                 while (c.moveToNext()) add(Wish(c.getString(0), c.getString(1), c.getString(2), c.getString(3), c.getInt(4),
-                    if (c.isNull(5)) null else c.getDouble(5)))
+                    if (c.isNull(5)) null else c.getDouble(5), if (c.isNull(6)) null else c.getDouble(6), c.getInt(7) != 0))
             }
         }
     }
+
+    /** Precio objetivo de una carta de la lista de deseos (null = quitar el aviso). */
+    fun setWishTarget(name: String, target: Double?, currency: Currency) {
+        writableDatabase.update("wishlist", ContentValues().apply {
+            if (target == null) { putNull("target"); putNull("target_cur") } else { put("target", target); put("target_cur", currency.name) }
+            put("target_hit", 0)
+        }, "name = ?", arrayOf(name))
+        changed()
+    }
+
+    /** Marca si ya se avisó del precio objetivo de una carta. */
+    fun setWishTargetHit(name: String, hit: Boolean) {
+        writableDatabase.update("wishlist", ContentValues().apply { put("target_hit", if (hit) 1 else 0) }, "name = ?", arrayOf(name))
+    }
+
+    /** ¿Hay alguna carta de la lista de deseos con precio objetivo? */
+    fun hasWishTargets(): Boolean =
+        readableDatabase.rawQuery("SELECT 1 FROM wishlist WHERE target IS NOT NULL LIMIT 1", null).use { it.moveToFirst() }
+
+    /** Un aviso de precio dado. */
+    data class AlertEntry(
+        val day: String, val kind: String, val cardId: String, val name: String,
+        val before: Double?, val now: Double, val currency: Currency,
+    )
+
+    fun logAlert(a: AlertEntry) {
+        writableDatabase.insertOrThrow("alert_log", null, ContentValues().apply {
+            put("day", a.day); put("kind", a.kind); put("card_id", a.cardId); put("name", a.name)
+            put("before", a.before); put("now", a.now); put("currency", a.currency.name)
+        })
+        changed()
+    }
+
+    /** Avisos desde [since] ("2026-12-01"), los más recientes primero. */
+    fun alertsSince(since: String): List<AlertEntry> =
+        readableDatabase.rawQuery(
+            "SELECT day, kind, card_id, name, before, now, currency FROM alert_log WHERE day >= ? ORDER BY id DESC LIMIT 50",
+            arrayOf(since),
+        ).use { c ->
+            buildList {
+                while (c.moveToNext()) add(AlertEntry(c.getString(0), c.getString(1), c.getString(2), c.getString(3),
+                    if (c.isNull(4)) null else c.getDouble(4), c.getDouble(5),
+                    runCatching { Currency.valueOf(c.getString(6)) }.getOrDefault(Currency.EUR)))
+            }
+        }
 
     /**
      * Quiere tener al menos [quantity] copias más de la carta: si ya estaba en la lista
@@ -931,12 +1171,16 @@ class CollectionStore(private val db: Db) : AutoCloseable {
     /** Totales de la parte de la colección que se está viendo. */
     fun summary(currency: Currency, filter: CollectionFilter = CollectionFilter(), kind: PriceKind = PriceKind.TREND): Summary {
         val (where, args) = filterSql(filter)
+        val value = valueExpr(currency, kind)
+        val hasPaid = "e.paid IS NOT NULL AND e.paid_cur = '${currency.name}'"
         return readableDatabase.rawQuery(
-            "SELECT COUNT(*), COALESCE(SUM(${valueExpr(currency, kind)}), 0), COALESCE(SUM(e.needs_review), 0) " +
+            "SELECT COUNT(*), COALESCE(SUM($value), 0), COALESCE(SUM(e.needs_review), 0), " +
+                "COUNT(CASE WHEN $hasPaid THEN 1 END), COALESCE(SUM(CASE WHEN $hasPaid THEN e.paid END), 0), " +
+                "COALESCE(SUM(CASE WHEN $hasPaid THEN $value END), 0), COALESCE(SUM(e.for_trade), 0) " +
                 "FROM entries e LEFT JOIN prices p ON p.card_id = e.card_id WHERE $where", args
         ).use { c ->
             c.moveToFirst()
-            Summary(c.getInt(0), c.getDouble(1), c.getInt(2))
+            Summary(c.getInt(0), c.getDouble(1), c.getInt(2), c.getInt(3), c.getDouble(4), c.getDouble(5), c.getInt(6))
         }
     }
 
@@ -956,15 +1200,17 @@ class CollectionStore(private val db: Db) : AutoCloseable {
             Sort.NAME -> "e.name COLLATE NOCASE, e.set_code"
         }
         val (where, args) = filterSql(filter)
+        val hasPaid = "e.paid IS NOT NULL AND e.paid_cur = '${currency.name}'"
         // Con un único agregado MAX(), SQLite toma el resto de columnas de esa fila:
         // la miniatura es la del último escaneo.
         return readableDatabase.rawQuery(
             """
             SELECT e.card_id, e.name, e.set_code, e.collector_number, e.foil, e.condition,
-                   COUNT(*), e.needs_review, $price, MAX(e.id), e.lang, e.art, e.deck_id, e.colors
+                   COUNT(*), e.needs_review, $price, MAX(e.id), e.lang, e.art, e.deck_id, e.colors, e.for_trade,
+                   SUM(CASE WHEN $hasPaid THEN e.paid END), COUNT(CASE WHEN $hasPaid THEN 1 END)
             FROM entries e LEFT JOIN prices p ON p.card_id = e.card_id
             WHERE $where
-            GROUP BY e.card_id, e.foil, e.condition, e.lang, e.needs_review, COALESCE(e.deck_id, 0)
+            GROUP BY e.card_id, e.foil, e.condition, e.lang, e.needs_review, COALESCE(e.deck_id, 0), e.for_trade
             ORDER BY $order
             """,
             args,
@@ -985,6 +1231,9 @@ class CollectionStore(private val db: Db) : AutoCloseable {
                     art = if (c.isNull(11)) null else c.getBlob(11),
                     deckId = if (c.isNull(12)) null else c.getLong(12),
                     colors = c.getString(13).orEmpty(),
+                    forTrade = c.getInt(14) != 0,
+                    paidTotal = if (c.isNull(15)) null else c.getDouble(15),
+                    paidCount = c.getInt(16),
                 ))
             }
         }
@@ -1008,6 +1257,7 @@ class CollectionStore(private val db: Db) : AutoCloseable {
             args += "%${f.query.trim()}%"; args += f.query.trim(); args += f.alsoNames
         }
         if (f.onlyPending) parts += "e.needs_review = 1"
+        if (f.forTrade) parts += "e.for_trade = 1"
         f.deckId?.let { parts += "COALESCE(e.deck_id, 0) = CAST(? AS INTEGER)"; args += it.toString() }
         f.format?.let { parts += Legality.sqlPlayable("e.legal", it) }
         if (f.colors.isNotEmpty()) {
@@ -1046,13 +1296,14 @@ class CollectionStore(private val db: Db) : AutoCloseable {
         fun day(millis: Long = nowMillis()): String = localDay(millis)
 
         /** Versión del esquema (PRAGMA user_version), como la de SQLiteOpenHelper. */
-        const val VERSION = 8
+        const val VERSION = 11
 
         /** Valor de [CollectionFilter.deckId] para "cartas que no están en ningún mazo". */
         const val NO_DECK = 0L
 
         private const val GROUP_WHERE =
-            "card_id = ? AND foil = ? AND condition = ? AND lang = ? AND needs_review = ? AND COALESCE(deck_id, 0) = CAST(? AS INTEGER)"
+            "card_id = ? AND foil = ? AND condition = ? AND lang = ? AND needs_review = ? AND COALESCE(deck_id, 0) = CAST(? AS INTEGER) " +
+                "AND for_trade = CAST(? AS INTEGER)"
 
         /**
          * Mismo criterio que [Prices.of]: si falta el precio del acabado, se usa el otro.

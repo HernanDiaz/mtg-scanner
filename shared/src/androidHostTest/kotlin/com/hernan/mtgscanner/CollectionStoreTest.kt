@@ -596,4 +596,72 @@ class CollectionStoreTest {
         const val DB = "test_collection.db"
         const val NL = "\n"
     }
+
+    /** Avisos: precio objetivo de la lista de deseos (una vez hasta que vuelva a subir) y subidas en una semana. */
+    @Test fun priceAlerts() {
+        val settings = com.hernan.mtgscanner.data.Settings(MemoryPrefs())
+        val bolt = catalog.printingsOf("Lightning Bolt").first()
+        val wish = catalog.printingsOf("Counterspell").first()
+        val day = 24L * 60 * 60 * 1000
+        val now = 1_800_000_000_000L
+        fun prices(b: Double, w: Double) = store.updatePrices(mapOf(bolt.id to Prices(b, null, null, null), wish.id to Prices(w, null, null, null)))
+        fun check() = com.hernan.mtgscanner.data.PriceAlerts.check(store, settings, now).map { it.kind to it.name }
+
+        store.add(bolt, false, "NM", needsReview = false)
+        store.addWish(wish, 1)
+        prices(2.0, 5.0)
+        store.recordPrices(com.hernan.mtgscanner.data.localDay(now - 6 * day))
+        assertFalse(com.hernan.mtgscanner.data.PriceAlerts.wanted(store, settings))
+
+        store.setWishTarget(wish.name, 4.0, Currency.EUR)
+        settings.setMoverAlerts(true)
+        assertTrue(com.hernan.mtgscanner.data.PriceAlerts.wanted(store, settings))
+        assertEquals(emptyList(), check())
+
+        prices(3.5, 3.5) // Bolt +75 % (+1,50 €) y Counterspell por debajo del objetivo
+        assertEquals(setOf("TARGET" to wish.name, "RISE" to bolt.name), check().toSet())
+        assertEquals(emptyList(), check()) // no se repiten
+        assertEquals(2, store.alertsSince(com.hernan.mtgscanner.data.localDay(now - day)).size)
+
+        prices(3.5, 4.5)
+        assertEquals(emptyList(), check())
+        prices(3.5, 3.9) // ha vuelto a bajar del objetivo: avisa otra vez
+        assertEquals(listOf("TARGET" to wish.name), check())
+
+        settings.setMoverThreshold(100)
+        store.setWishTarget(wish.name, null, Currency.EUR)
+        assertEquals(emptyList(), check())
+    }
+
+    /** La lista de un mazo: se guarda, se compara con las copias y sobrevive a restaurar una copia (Sustituir). */
+    @Test fun deckListSurvivesReplaceImport() {
+        val bolt = catalog.printingsOf("Lightning Bolt").first()
+        val deck = store.createDeck("Burn")
+        store.add(bolt, false, "NM", needsReview = false, deckId = deck)
+        store.add(bolt, false, "NM", needsReview = false)
+        val text = "Deck\n4 Lightning Bolt\n20 Mountain\n\nSideboard\n2 Smash to Smithereens\n1 Not A Real Card"
+        val (entries, failed) = com.hernan.mtgscanner.data.DeckList.read(text, catalog.importLookup)
+        assertEquals(listOf("1 Not A Real Card"), failed.map { it.text })
+        store.setDeckList(deck, entries)
+        assertEquals(mapOf(deck to 24), store.deckListSizes())
+        assertEquals(listOf(com.hernan.mtgscanner.data.DeckList.Entry("Lightning Bolt", com.hernan.mtgscanner.data.DeckList.Section.MAIN, 1, bolt.id)),
+            store.deckContentsAsList(deck))
+        assertEquals(mapOf("Lightning Bolt" to 1), store.ownedInDeck(deck))
+
+        // Restaurar una copia: el mazo vuelve a crearse (otro id) y la lista va con él.
+        val items = CollectionImportHelper.items(bolt, "Burn")
+        store.import(items, replace = true)
+        val newDeck = store.decks().single { it.name == "Burn" }.id
+        assertEquals(3, store.deckList(newDeck).size)
+        assertEquals(24, store.deckListSizes()[newDeck])
+
+        store.deleteDeck(newDeck)
+        assertTrue(store.deckListSizes().isEmpty())
+    }
+}
+
+private object CollectionImportHelper {
+    fun items(card: com.hernan.mtgscanner.data.CardPrinting, deck: String) = listOf(
+        com.hernan.mtgscanner.data.CollectionImport.Item(card, 1, false, "NM", "en", false, deck),
+    )
 }

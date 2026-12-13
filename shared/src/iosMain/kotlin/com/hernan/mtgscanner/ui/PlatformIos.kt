@@ -63,3 +63,7 @@ actual fun rememberCreateDocument(mime: String, onCreated: (String) -> Unit): (s
 
 @Composable
 actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {}
+
+/** En iPhone los avisos se ven en la app al abrirla (no hay comprobación en segundo plano). */
+@Composable
+actual fun rememberNotificationPermission(): () -> Unit = {}

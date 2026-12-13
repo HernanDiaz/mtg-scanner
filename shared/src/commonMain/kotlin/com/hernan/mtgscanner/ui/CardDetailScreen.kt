@@ -316,6 +316,22 @@ private fun CopiesRow(g: CollectionGroup, deckName: String?, currency: Currency,
                 Text(stringResource(Res.string.deck_named, it), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary)
             }
+            if (g.forTrade) {
+                Text(stringResource(Res.string.for_trade), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+            }
+            // Lo pagado y lo que se gana o pierde con estas copias.
+            g.paidUnit?.let { paid ->
+                val now = g.unitPrice
+                val gain = now?.let { (it - paid) * g.paidCount }
+                Text(stringResource(Res.string.paid_line, formatPrice(paid, currency)) +
+                    (gain?.let { " · " + signedPrice(it, currency) } ?: ""),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = when {
+                        gain == null -> MaterialTheme.colorScheme.onSurfaceVariant
+                        gain >= 0 -> GAIN_COLOR
+                        else -> LOSS_COLOR
+                    })
+            }
             if (g.needsReview) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Warning, null, Modifier.size(14.dp), tint = Color(0xFFFFB74D))
@@ -464,7 +480,7 @@ private fun Legalities(legal: Map<String, String>) {
 }
 
 @Composable
-private fun rarityLabel(r: String) = when (r) {
+internal fun rarityLabel(r: String) = when (r) {
     "common" -> stringResource(Res.string.rarity_common)
     "uncommon" -> stringResource(Res.string.rarity_uncommon)
     "rare" -> stringResource(Res.string.rarity_rare)

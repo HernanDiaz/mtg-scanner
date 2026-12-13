@@ -59,6 +59,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -109,6 +110,7 @@ import com.hernan.mtgscanner.data.CollectionStore
 import com.hernan.mtgscanner.data.Legality
 import com.hernan.mtgscanner.data.Currency
 import com.hernan.mtgscanner.data.PriceKind
+import com.hernan.mtgscanner.data.fixed
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.hernan.mtgscanner.data.AutoBackupState
@@ -188,6 +190,9 @@ fun CollectionScreen(
     /** El panel de filtros (mazos, colores, formato, orden...) a la vista. */
     var showFilters by rememberSaveable { mutableStateOf(false) }
     var showConditionPricing by remember { mutableStateOf(false) }
+    var showPriceSource by remember { mutableStateOf(false) }
+    var showAlerts by remember { mutableStateOf(false) }
+    var deckListFor by remember { mutableStateOf<CollectionStore.Deck?>(null) }
     var showLanguage by remember { mutableStateOf(false) }
     var showAutoBackup by remember { mutableStateOf(false) }
     var showTestPhotos by remember { mutableStateOf(false) }
@@ -273,6 +278,15 @@ fun CollectionScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp))
                         Text(stringResource(Res.string.move))
                     }
+                    // Para cambio: marca todas; si ya lo estaban todas, las desmarca.
+                    val allTrade = selectedGroups.isNotEmpty() && selectedGroups.all { it.forTrade }
+                    FilledTonalButton(onClick = {
+                        vm.setForTradeMany(selectedGroups, !allTrade)
+                        selected = emptySet()
+                    }, enabled = selectedGroups.isNotEmpty()) {
+                        Icon(AppIcons.SwapHoriz, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp))
+                        Text(stringResource(if (allTrade) Res.string.not_for_trade else Res.string.for_trade))
+                    }
                     Button(
                         onClick = { confirmDelete = selectedGroups; deletingAll = false }, enabled = selectedGroups.isNotEmpty(),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
@@ -340,8 +354,8 @@ fun CollectionScreen(
                     },
                     modifier = Modifier.weight(1f),
                 )
-                    // Mazos, colores, formato, orden y moneda: se muestran u ocultan con este botón.
-                    val active = listOf(ui.filter.deckId != null, ui.filter.colors.isNotEmpty(), ui.filter.onlyPending, ui.filter.format != null).count { it }
+                    // Mazos, colores, formato, cambio y orden: se muestran u ocultan con este botón.
+                    val active = listOf(ui.filter.deckId != null, ui.filter.colors.isNotEmpty(), ui.filter.onlyPending, ui.filter.format != null, ui.filter.forTrade).count { it }
                     val filtersLabel = stringResource(Res.string.filters) + if (active > 0) " ($active)" else ""
                     if (showFilters || active > 0) {
                         FilledTonalButton(onClick = { showFilters = !showFilters }, modifier = Modifier.padding(start = 8.dp)) {
@@ -378,7 +392,11 @@ fun CollectionScreen(
                 }
                 currentDeck?.let { d ->
                     DeckLegality(ui.deckFormats)
-                    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Button(onClick = { deckListFor = d }) {
+                            Icon(Icons.AutoMirrored.Filled.List, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp))
+                            Text(stringResource(Res.string.decklist_button))
+                        }
                         OutlinedButton(onClick = { deckDialog = d.id to d.name }) {
                             Icon(Icons.Default.Edit, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp))
                             Text(stringResource(Res.string.rename_deck))
@@ -407,6 +425,11 @@ fun CollectionScreen(
                         selected = ui.filter.onlyPending, onClick = { vm.setOnlyPending(!ui.filter.onlyPending) },
                         label = { Text(stringResource(Res.string.pending_review)) },
                     )
+                    FilterChip(
+                        selected = ui.filter.forTrade, onClick = { vm.setForTradeFilter(!ui.filter.forTrade) },
+                        leadingIcon = { Icon(AppIcons.SwapHoriz, null, Modifier.size(18.dp)) },
+                        label = { Text(stringResource(Res.string.for_trade)) },
+                    )
                     Box {
                         var open by remember { mutableStateOf(false) }
                         FilterChip(selected = ui.filter.format != null, onClick = { open = true },
@@ -425,29 +448,12 @@ fun CollectionScreen(
                     SORTS.forEach { (sort, label) ->
                         FilterChip(selected = ui.sort == sort, onClick = { vm.setSort(sort) }, label = { Text(stringResource(label)) })
                     }
-                    Currency.entries.forEach { c ->
-                        FilterChip(selected = ui.currency == c, onClick = { vm.setCurrency(c) }, label = { Text(c.symbol) })
-                    }
-                    // Qué precio de Cardmarket se usa (solo en euros).
-                    if (ui.currency == Currency.EUR) {
-                        Box {
-                            var open by remember { mutableStateOf(false) }
-                            FilterChip(selected = ui.priceKind != PriceKind.TREND, onClick = { open = true },
-                                label = { Text(stringResource(Res.string.price_label, stringResource(ui.priceKind.label))) })
-                            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                                PriceKind.entries.forEach { k ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            Column {
-                                                Text(stringResource(k.label), fontWeight = if (k == ui.priceKind) FontWeight.Bold else null)
-                                                Text(stringResource(k.description), style = MaterialTheme.typography.bodySmall)
-                                            }
-                                        },
-                                        onClick = { open = false; vm.setPriceKind(k) },
-                                    )
-                                }
-                            }
-                        }
+                }
+                // La lista de cambio se comparte como cualquier exportación de lo que se ve.
+                if (ui.filter.forTrade && ui.groups.isNotEmpty()) {
+                    OutlinedButton(onClick = { exporting = true }, modifier = Modifier.padding(top = 4.dp)) {
+                        Icon(Icons.Default.Share, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp))
+                        Text(stringResource(Res.string.share_trade_list))
                     }
                 }
                 }
@@ -463,7 +469,8 @@ fun CollectionScreen(
         }
 
         if (ui.loaded && ui.groups.isEmpty()) {
-            val onlyDeck = ui.filter.query.isEmpty() && !ui.filter.onlyPending && ui.filter.colors.isEmpty() && ui.filter.format == null
+            val onlyDeck = ui.filter.query.isEmpty() && !ui.filter.onlyPending && ui.filter.colors.isEmpty() && ui.filter.format == null &&
+                !ui.filter.forTrade
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (ui.filter.deckId == null && onlyDeck) {
                     // Primera vez: cómo empezar.
@@ -471,7 +478,13 @@ fun CollectionScreen(
                 } else {
                     Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         val deckEmpty = currentDeck != null && onlyDeck
-                        Text(if (deckEmpty) stringResource(Res.string.empty_deck) else stringResource(Res.string.no_match))
+                        val onlyTrade = ui.filter.forTrade && ui.filter.query.isEmpty() && !ui.filter.onlyPending &&
+                            ui.filter.colors.isEmpty() && ui.filter.format == null && ui.filter.deckId == null
+                        Text(when {
+                            deckEmpty -> stringResource(Res.string.empty_deck)
+                            onlyTrade -> stringResource(Res.string.no_trade_cards)
+                            else -> stringResource(Res.string.no_match)
+                        })
                         // Sin resultados por los filtros o la búsqueda: quitarlos de una vez.
                         if (!deckEmpty) {
                             OutlinedButton(onClick = ::clearFilters, modifier = Modifier.padding(top = 12.dp)) {
@@ -547,7 +560,7 @@ fun CollectionScreen(
     }
     editingCopies?.let { g ->
         CopiesDialog(
-            group = g, decks = ui.decks, foilChoice = editingBothFinishes,
+            group = g, decks = ui.decks, foilChoice = editingBothFinishes, currency = ui.currency,
             loadPhotos = { vm.groupPhotos(g) }, initialChosen = editingPhotoEntry,
             onApply = { pick, change -> vm.editCopies(g, pick.count, change, pick.chosen); editingCopies = null },
             onEdition = { pick -> editingCopies = null; copiesEdition = pick },
@@ -605,6 +618,8 @@ fun CollectionScreen(
             onCardPhotos = { showSettings = false; showCardPhotos = true },
             onTestPhotos = { showSettings = false; showTestPhotos = true },
             onConditionPricing = { showSettings = false; showConditionPricing = true },
+            onPriceSource = { showSettings = false; showPriceSource = true },
+            onAlerts = { showSettings = false; showAlerts = true },
             onLanguage = { showSettings = false; showLanguage = true },
             onFeedback = { showSettings = false; vm.sendFeedback() },
             onDeleteAll = { showSettings = false; scope.launch { deletingAll = true; confirmDelete = vm.allGroups() } },
@@ -642,6 +657,20 @@ fun CollectionScreen(
         ManualAddDialog(vm, ui.currency, onDismiss = { searching = false })
     }
     if (showLanguage) LanguageDialog(onDismiss = { showLanguage = false })
+    deckListFor?.let { d -> DeckListDialog(vm, d, ui.currency, onDismiss = { deckListFor = null }) }
+    if (showAlerts) {
+        val moverAlerts by vm.moverAlerts.collectAsStateWithLifecycle()
+        val threshold by vm.moverThreshold.collectAsStateWithLifecycle()
+        PriceAlertsDialog(moverAlerts, threshold, onMoverAlerts = vm::setMoverAlerts, onThreshold = vm::setMoverThreshold,
+            onDismiss = { showAlerts = false })
+    }
+    if (showPriceSource) {
+        PriceSourceDialog(
+            currency = ui.currency, kind = ui.priceKind,
+            onCurrency = vm::setCurrency, onKind = vm::setPriceKind,
+            onDismiss = { showPriceSource = false },
+        )
+    }
     if (showConditionPricing) {
         ConditionPricingDialog(
             enabled = conditionPricing, factors = conditionFactors,
@@ -931,6 +960,11 @@ private fun CardRowItem(
                 Text(stringResource(Res.string.deck_named, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            val trading = row.groups.filter { it.forTrade }.sumOf { it.quantity }
+            if (trading > 0) {
+                Text(if (trading == row.quantity) stringResource(Res.string.for_trade) else stringResource(Res.string.n_for_trade, trading),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+            }
         }
         Column(horizontalAlignment = Alignment.End) {
             Text("x${row.quantity}", style = MaterialTheme.typography.bodySmall)
@@ -965,6 +999,8 @@ private fun CopiesDialog(
     decks: List<CollectionStore.Deck>,
     /** La edición existe en normal y en foil (si no, el acabado no se elige: va con la edición). */
     foilChoice: Boolean,
+    /** Moneda del precio de compra que se apunta. */
+    currency: Currency,
     loadPhotos: suspend () -> List<CopyPhoto>,
     /** Copia elegida de entrada (se tocó su foto en la ficha). */
     initialChosen: Long?,
@@ -986,14 +1022,23 @@ private fun CopiesDialog(
     var lang by remember { mutableStateOf(group.lang) }
     var foil by remember { mutableStateOf(group.foil) }
     var deckId by remember { mutableStateOf(group.deckId) }
+    var forTrade by remember { mutableStateOf(group.forTrade) }
+    // Precio de compra por copia: el que tengan (la media si varían) o vacío.
+    val initialPaid = group.paidUnit?.let { moneyText(it) }.orEmpty()
+    var paidText by remember { mutableStateOf(initialPaid) }
+    val paidValue = paidText.replace(',', '.').toDoubleOrNull()
+    val paidChanged = paidText.trim() != initialPaid && (paidText.isBlank() || paidValue != null)
     var confirmRemove by remember { mutableStateOf(false) }
     val change = CollectionStore.CopyChange(
         condition = condition.takeIf { it != group.condition },
         lang = lang.takeIf { it != group.lang },
         foil = foil.takeIf { it != group.foil },
         deckId = deckId, moveDeck = deckId != group.deckId,
+        forTrade = forTrade.takeIf { it != group.forTrade },
+        setPaid = paidChanged, paid = paidValue?.takeIf { paidText.isNotBlank() }, paidCurrency = currency.name,
     )
-    val changed = change.condition != null || change.lang != null || change.foil != null || change.moveDeck
+    val changed = change.condition != null || change.lang != null || change.foil != null || change.moveDeck ||
+        change.forTrade != null || change.setPaid
 
     if (confirmRemove) {
         AlertDialog(
@@ -1067,6 +1112,9 @@ private fun CopiesDialog(
                 LanguageChips(lang, onChange = { lang = it }, spacing = 6.dp)
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (foilChoice) FilterChip(selected = foil, onClick = { foil = !foil }, label = { Text(stringResource(Res.string.foil)) })
+                    FilterChip(selected = forTrade, onClick = { forTrade = !forTrade },
+                        leadingIcon = { Icon(AppIcons.SwapHoriz, null, Modifier.size(18.dp)) },
+                        label = { Text(stringResource(Res.string.for_trade)) })
                     if (decks.isNotEmpty()) Box {
                         var open by remember { mutableStateOf(false) }
                         val name = decks.firstOrNull { it.id == deckId }?.name ?: stringResource(Res.string.no_deck)
@@ -1079,6 +1127,19 @@ private fun CopiesDialog(
                             }
                         }
                     }
+                }
+                // Lo que se pagó por cada copia: para ver la ganancia en Valor.
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(Res.string.paid_per_card), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                    TextInput(
+                        value = paidText,
+                        onValueChange = { t -> paidText = t.filter { it.isDigit() || it == '.' || it == ',' }.take(9) },
+                        singleLine = true,
+                        placeholder = { Text("0,00") },
+                        trailingIcon = { Text(currency.symbol) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.width(120.dp),
+                    )
                 }
                 FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { onEdition(pick) }) {
@@ -1494,3 +1555,6 @@ private fun WelcomeGuide(onScan: () -> Unit, onImport: () -> Unit) {
         }
     }
 }
+
+/** "12.5" -> "12,50" para el campo del precio de compra. */
+internal fun moneyText(v: Double): String = v.fixed(2).replace('.', ',')

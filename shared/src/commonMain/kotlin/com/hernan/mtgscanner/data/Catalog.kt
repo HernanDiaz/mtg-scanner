@@ -41,10 +41,10 @@ class Catalog(private val db: SQLiteConnection) {
 
         val loaded = HashMap<String, SetInfo>()
         val langSets = HashMap<String, Set<String>>() // "fr,de" -> {fr, de}, compartidos
-        rows("SELECT code, name, set_type, printed_size, langs FROM sets") { c ->
+        rows("SELECT code, name, set_type, printed_size, langs, released_at FROM sets") { c ->
             val langs = c.getText(4)
             loaded[c.getText(0)] = SetInfo(c.getText(1), c.textOrNull(2), c.intOrNull(3),
-                langSets.getOrPut(langs) { langs.split(",").filter { it.isNotEmpty() }.toSet() })
+                langSets.getOrPut(langs) { langs.split(",").filter { it.isNotEmpty() }.toSet() }, c.textOrNull(5))
         }
         sets = loaded
         setCodes = loaded.keys
@@ -93,7 +93,44 @@ class Catalog(private val db: SQLiteConnection) {
             .mapNotNull { (id, sim) -> artNames[id]?.let { Triple(it, id, sim) } }
             .distinctBy { it.first }.take(keep)
 
-    private data class SetInfo(val name: String, val type: String?, val size: Int?, val langs: Set<String>)
+    private data class SetInfo(val name: String, val type: String?, val size: Int?, val langs: Set<String>, val released: String?)
+
+    /** Todas las cartas de una edición (para completarla). */
+    fun setCards(code: String): List<CardPrinting> = query("WHERE set_code = ?", code)
+
+    /** Impresiones de una edición, solo id y número (para contar sin cargar las cartas). */
+    fun setNumbers(code: String): List<Pair<String, String>> = buildList {
+        rows("SELECT id, number_norm FROM cards WHERE set_code = ?", code) { c -> add(c.getText(0) to c.getText(1)) }
+    }
+
+    /** Coste de maná, valor de maná y línea de tipo de una carta (de su cara frontal). */
+    data class Oracle(val cmc: Double, val manaCost: String, val type: String)
+
+    /** null si no se conoce la carta o el catálogo es anterior a la tabla oracle. */
+    fun oracle(name: String): Oracle? = runCatching {
+        var o: Oracle? = null
+        rows("SELECT cmc, mana_cost, type FROM oracle WHERE name = ?", name) { c -> o = Oracle(c.getDouble(0), c.getText(1), c.getText(2)) }
+        o
+    }.getOrNull()
+
+    /** Total impreso en las cartas de una edición ("/291"); null si no se sabe. */
+    fun setSize(code: String): Int? = sets[code]?.size
+
+    /** Fecha de salida de una edición ("2024-11-15"). */
+    fun setReleased(code: String): String? = sets[code]?.released
+
+    /**
+     * Ediciones cuyo código o nombre contiene [text] ("fdc", "foundations"), las más
+     * recientes primero. Sin fichas, ediciones online ni de un puñado de cartas.
+     */
+    fun searchSets(text: String, limit: Int = 40): List<String> {
+        val q = NameMatcher.normalize(text)
+        if (q.isEmpty()) return emptyList()
+        return sets.entries.asSequence()
+            .filter { (code, info) -> (code == text.trim().lowercase() || NameMatcher.normalize(info.name).contains(q)) && (info.size ?: 10) >= 10 }
+            .sortedByDescending { it.value.released.orEmpty() }
+            .map { it.key }.take(limit).toList()
+    }
 
     /** Todas las impresiones de un nombre, de la más reciente a la más antigua. */
     fun printingsOf(name: String): List<CardPrinting> = printingsCache.getOrPut(name) {

@@ -14,6 +14,7 @@ Fuentes (ficheros masivos de Scryfall, JSONL comprimido):
 """
 
 import argparse
+import glob
 import gzip
 import json
 import os
@@ -215,6 +216,40 @@ def load_set_symbols():
     return refs, icons
 
 
+def add_oracle(db, jsonl_path):
+    """
+    Tabla oracle: coste de maná, valor de maná y tipo de cada carta (de su cara frontal),
+    para la curva y los tipos de una lista de mazo. Solo cartas que están en el catálogo.
+    La app funciona sin ella (catálogos anteriores): no muestra curva.
+    """
+    known = {n for (n,) in db.execute("SELECT name FROM legality")}
+    db.executescript(
+        """
+        DROP TABLE IF EXISTS oracle;
+        CREATE TABLE oracle (
+            name TEXT PRIMARY KEY,       -- cards.name
+            cmc REAL NOT NULL,           -- valor de maná (de la cara frontal en las cartas de dos caras)
+            mana_cost TEXT NOT NULL,     -- "{1}{R}" de la cara frontal; "" sin coste
+            type TEXT NOT NULL           -- línea de tipo de la cara frontal ("Legendary Creature — Goblin")
+        ) WITHOUT ROWID;
+        """
+    )
+    rows = {}
+    for line in jsonl(jsonl_path):
+        c = json.loads(line)
+        name = c.get("name")
+        if name not in known or name in rows:
+            continue
+        face = (c.get("card_faces") or [c])[0]
+        cmc = c.get("cmc")
+        if cmc is None:
+            cmc = face.get("cmc", 0)
+        rows[name] = (name, float(cmc), face.get("mana_cost") or c.get("mana_cost") or "",
+                      face.get("type_line") or c.get("type_line") or "")
+    db.executemany("INSERT INTO oracle VALUES (?,?,?,?)", rows.values())
+    print(f"oracle: {len(rows)} cartas")
+
+
 def build(jsonl_path, updated_at, extra_names, set_langs):
     arts = load_art_signatures()
     symbols, symbol_kinds = load_set_symbols()
@@ -345,6 +380,7 @@ def build(jsonl_path, updated_at, extra_names, set_langs):
     db.executemany("INSERT OR IGNORE INTO names VALUES (?,?,'en')", names)
     db.executemany("INSERT OR IGNORE INTO names VALUES (?,?,?)", foreign)
     db.executemany("INSERT INTO legality VALUES (?,?)", legality.items())
+    add_oracle(db, jsonl_path)
     db.executescript(
         """
         CREATE INDEX cards_set_number ON cards (set_code, number_norm);
@@ -376,7 +412,19 @@ def main():
     ap.add_argument("--refresh", action="store_true", help="volver a descargar los datos")
     ap.add_argument("--languages", default="es,fr,de,it,pt",
                     help="idiomas de los nombres alternativos, separados por comas ('' para ninguno)")
+    ap.add_argument("--oracle-only", action="store_true",
+                    help="solo añadir o rehacer la tabla oracle del catálogo ya generado")
     args = ap.parse_args()
+    if args.oracle_only:
+        # El fichero con que se generó el catálogo (el más reciente de data/), sin descargar nada.
+        path = max(glob.glob(os.path.join(DATA_DIR, "default-cards-*.jsonl.gz")))
+        db = sqlite3.connect(OUT_PATH)
+        add_oracle(db, path)
+        db.commit()
+        db.execute("VACUUM")
+        db.close()
+        print(f"{OUT_PATH}: {os.path.getsize(OUT_PATH) / 1e6:.1f} MB")
+        return
     path, updated_at = download_bulk("default_cards", args.refresh)
     languages = [x for x in args.languages.split(",") if x]
     extra, set_langs = foreign_names(download_bulk("all_cards", args.refresh)[0], languages) if languages else (set(), {})

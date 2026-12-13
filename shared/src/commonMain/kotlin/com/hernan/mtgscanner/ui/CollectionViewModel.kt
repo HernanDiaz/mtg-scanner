@@ -13,10 +13,13 @@ import com.hernan.mtgscanner.data.CollectionExport
 import com.hernan.mtgscanner.data.CollectionImport
 import com.hernan.mtgscanner.data.CollectionFilter
 import com.hernan.mtgscanner.data.CollectionStore
+import com.hernan.mtgscanner.data.DeckList
 import com.hernan.mtgscanner.data.Legality
 import com.hernan.mtgscanner.data.Currency
 import com.hernan.mtgscanner.data.ContentValues
 import com.hernan.mtgscanner.data.PriceKind
+import com.hernan.mtgscanner.data.PriceAlerts
+import com.hernan.mtgscanner.data.SetCompletion
 import com.hernan.mtgscanner.data.localDay
 import com.hernan.mtgscanner.data.nfkd
 import com.hernan.mtgscanner.data.nowMillis
@@ -86,7 +89,7 @@ data class CollectionUi(
         val colors = filter.colors.takeIf { it.isNotEmpty() }?.let { set ->
             COLOR_NAMES.filterKeys { it in set }.values.joinToString(text(Res.string.colors_or)) { text(it) }
         }
-        return listOfNotNull(deck, colors, filter.format?.let(Legality::displayName),
+        return listOfNotNull(deck, if (filter.forTrade) text(Res.string.for_trade) else null, colors, filter.format?.let(Legality::displayName),
             filter.query.takeIf { it.isNotBlank() }?.let { "“$it”" })
             .joinToString(" · ").ifEmpty { text(Res.string.whole_collection) }
     }
@@ -94,7 +97,7 @@ data class CollectionUi(
 
 /** Textos fijos de [CollectionUi.scopeLabel]. */
 private val SCOPE_TEXTS: List<StringResource> by lazy {
-    listOf(Res.string.no_deck, Res.string.colors_or, Res.string.whole_collection) + COLOR_NAMES.values
+    listOf(Res.string.no_deck, Res.string.colors_or, Res.string.whole_collection, Res.string.for_trade) + COLOR_NAMES.values
 }
 
 /** Nombres de los colores del filtro, en el orden habitual de Magic. */
@@ -246,6 +249,15 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
         }
     }
     fun setOnlyPending(v: Boolean) = filter.update { it.copy(onlyPending = v) }
+    fun setForTradeFilter(v: Boolean) = filter.update { it.copy(forTrade = v) }
+
+    /** Marca o desmarca para cambio o venta varias filas (selección múltiple). */
+    fun setForTradeMany(groups: Collection<CollectionGroup>, forTrade: Boolean) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { store.setForTradeMany(groups, forTrade) }
+            showMessage(getString(if (forTrade) Res.string.marked_for_trade else Res.string.unmarked_for_trade, groups.sumOf { it.quantity }))
+        }
+    }
     fun setSort(s: CollectionStore.Sort) { sort.value = s }
     /** null = toda la colección. */
     fun showDeck(deckId: Long?) = filter.update { it.copy(deckId = deckId) }
@@ -291,14 +303,39 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
             // La guía de Cardmarket (~26 MB) solo hace falta para el precio más bajo o la media.
             val guide = settings.priceKind.value != PriceKind.TREND
             val msg = runCatching { updater.updateAll(withCardmarketGuide = guide) }.fold(
-                onSuccess = { if (quiet) null else getString(Res.string.prices_updated, it) },
-                onFailure = { getString(Res.string.prices_failed) },
+                onSuccess = {
+                    // Con los precios nuevos, las alertas de precio (se ven en la pestaña Valor).
+                    val alerts = withContext(Dispatchers.IO) { runCatching { PriceAlerts.check(store, settings) }.getOrDefault(emptyList()) }
+                    when {
+                        alerts.isNotEmpty() -> getString(Res.string.alerts_found, alerts.size)
+                        quiet -> null
+                        else -> getString(Res.string.prices_updated, it)
+                    }
+                },
+                onFailure = { if (quiet) null else getString(Res.string.prices_failed) },
             )
             _ui.update { it.copy(updatingPrices = false, message = msg ?: it.message) }
         }
     }
 
     fun setCurrency(c: Currency) = settings.setCurrency(c)
+
+    // Alertas de precio
+    val moverAlerts get() = settings.moverAlerts
+    val moverThreshold get() = settings.moverThreshold
+
+    fun setMoverAlerts(on: Boolean) {
+        settings.setMoverAlerts(on)
+        viewModelScope.launch(Dispatchers.IO) { app.alerts?.update(PriceAlerts.wanted(store, settings)) }
+    }
+
+    fun setMoverThreshold(percent: Int) = settings.setMoverThreshold(percent)
+
+    /** Avisos de las dos últimas semanas (pestaña Valor). */
+    suspend fun recentAlerts(): List<CollectionStore.AlertEntry> = withContext(Dispatchers.IO) {
+        store.alertsSince(localDay(nowMillis() - 14L * 24 * 60 * 60 * 1000))
+    }
+
 
     // Valor según el estado
     val conditionPricing get() = settings.conditionPricing
@@ -312,6 +349,11 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
         if (k == settings.priceKind.value) return
         settings.setPriceKind(k)
         if (k != PriceKind.TREND && _ui.value.summary.cards + _ui.value.pendingTotal > 0) updatePrices()
+    }
+
+    /** Totales de toda la colección, sin filtros (pestaña Valor: lo pagado y la ganancia). */
+    suspend fun wholeSummary(): CollectionStore.Summary = withContext(Dispatchers.IO) {
+        store.summary(_ui.value.currency, CollectionFilter(), _ui.value.priceKind)
     }
 
     /** Todas las filas de la colección, sin filtros (para borrarla entera desde Ajustes). */
@@ -668,6 +710,90 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
         .replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "coleccion" }.take(60)
 
     /** "es" si el nombre escrito es el de la carta en español, etc.; null si es el inglés. */
+    // ------------------------------------------------------------------ completar ediciones
+
+    /** Ediciones de las que tienes alguna carta, las más recientes primero. */
+    suspend fun setProgress(): List<SetCompletion.Progress> = withContext(Dispatchers.Default) {
+        val catalog = app.catalog.await()
+        val owned = withContext(Dispatchers.IO) { store.ownedCopiesBySet() }
+        owned.map { (code, ids) -> SetCompletion.progress(code, catalog.setName(code), catalog.setReleased(code), catalog.setSize(code), catalog.setNumbers(code), ids.keys) }
+            .filter { it.total > 0 }
+            .sortedByDescending { it.releasedAt.orEmpty() }
+    }
+
+    /** Cualquier edición del catálogo por código o nombre, con lo que tienes de ella. */
+    suspend fun searchSets(text: String): List<SetCompletion.Progress> = withContext(Dispatchers.Default) {
+        val catalog = app.catalog.await()
+        val owned = withContext(Dispatchers.IO) { store.ownedCopiesBySet() }
+        catalog.searchSets(text).map { code ->
+            SetCompletion.progress(code, catalog.setName(code), catalog.setReleased(code), catalog.setSize(code), catalog.setNumbers(code), owned[code]?.keys.orEmpty())
+        }.filter { it.total > 0 }
+    }
+
+    /** Las cartas de una edición con las copias que tienes de cada una. */
+    suspend fun setCards(code: String): List<SetCompletion.Card> = withContext(Dispatchers.Default) {
+        val catalog = app.catalog.await()
+        val owned = withContext(Dispatchers.IO) { store.ownedCopiesBySet()[code].orEmpty() }
+        SetCompletion.cards(catalog.setCards(code), owned)
+    }
+
+    /** Comparte un texto (listas de cartas) con otra app. */
+    fun shareText(text: String, title: String) = app.files.shareText(text, title, title)
+
+    /** Añade estas cartas (una copia de cada) a la lista de deseos. */
+    fun addToWishlist(cards: List<CardPrinting>) {
+        viewModelScope.launch(Dispatchers.IO) { cards.forEach { store.addWish(it, 1) } }
+    }
+
+    // ------------------------------------------------------------------ listas de mazo
+
+    /** La lista del mazo con lo que se tiene de cada carta. */
+    suspend fun deckLines(deckId: Long): List<DeckList.Line> = withContext(Dispatchers.IO) {
+        val catalog = app.catalog.await()
+        DeckList.lines(
+            store.deckList(deckId), store.ownedInDeck(deckId), store.ownedByName(),
+            printing = { e -> e.cardId?.let(catalog::byId) ?: catalog.printingsOf(e.name).firstOrNull() },
+            oracle = catalog::oracle,
+        )
+    }
+
+    /** Lee una lista pegada o de un fichero, por secciones. Devuelve las líneas y las que no se encontraron. */
+    suspend fun parseDeckList(text: String): Pair<List<DeckList.Entry>, List<CollectionImport.Row>> = withContext(Dispatchers.IO) {
+        DeckList.read(text, app.catalog.await().importLookup)
+    }
+
+    suspend fun readTextFile(uri: String): String = withContext(Dispatchers.IO) {
+        CollectionImport.decode(app.files.read(uri, MAX_IMPORT_BYTES))
+    }
+
+    /** Pasa una línea a otra sección (sumándose a la que ya hubiera allí con esa carta). */
+    suspend fun moveDeckListLine(deckId: Long, entry: DeckList.Entry, to: DeckList.Section) = withContext(Dispatchers.IO) {
+        val there = store.deckList(deckId).firstOrNull { it.name == entry.name && it.section == to }?.quantity ?: 0
+        store.setDeckListLine(deckId, entry.copy(quantity = 0))
+        store.setDeckListLine(deckId, entry.copy(section = to, quantity = entry.quantity + there))
+    }
+
+    suspend fun setDeckList(deckId: Long, entries: List<DeckList.Entry>) = withContext(Dispatchers.IO) { store.setDeckList(deckId, entries) }
+
+    suspend fun setDeckListLine(deckId: Long, entry: DeckList.Entry) = withContext(Dispatchers.IO) { store.setDeckListLine(deckId, entry) }
+
+    /** Las cartas que hay ahora en el mazo, como lista. */
+    suspend fun deckContentsAsList(deckId: Long) = withContext(Dispatchers.IO) { store.deckContentsAsList(deckId) }
+
+    /** Lo que falta de la lista, a la lista de deseos (las cantidades que faltan). */
+    fun addMissingToWishlist(lines: List<DeckList.Line>) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val wished = store.wishlist(settings.currency.value).associate { it.name to it.quantity }
+            lines.filter { it.missing > 0 }.groupBy { it.name }.forEach { (name, same) ->
+                val p = same.first().printing ?: return@forEach
+                store.addWish(p, maxOf(wished[name] ?: 0, same.sumOf { it.missing }))
+            }
+        }
+    }
+
+    /** Precio de una copia normal de la impresión (del catálogo), para estimar lo que cuesta lo que falta. */
+    fun catalogPrice(p: CardPrinting?): Double? = p?.prices?.of(settings.currency.value, foil = false)
+
     suspend fun languageOfName(name: String): String? =
         withContext(Dispatchers.Default) { app.catalog.await().languageOfName(name) }
 

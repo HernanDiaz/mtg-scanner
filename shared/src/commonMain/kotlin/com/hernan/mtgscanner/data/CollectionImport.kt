@@ -26,6 +26,11 @@ object CollectionImport {
         val foil: Boolean = false,
         val deck: String? = null,
         val needsReview: Boolean = false,
+        /** Precio de compra por copia y su moneda ("EUR", "USD"); null si no viene. */
+        val paid: Double? = null,
+        val paidCurrency: String? = null,
+        /** Cuántas de las [quantity] copias son para cambio o venta. */
+        val tradeCount: Int = 0,
     )
 
     /** Una carta lista para guardar: [quantity] copias iguales. */
@@ -37,6 +42,9 @@ object CollectionImport {
         val lang: String,
         val needsReview: Boolean,
         val deck: String?,
+        val paid: Double? = null,
+        val paidCurrency: String? = null,
+        val forTrade: Boolean = false,
     )
 
     data class Result(val items: List<Item>, val failed: List<Row>) {
@@ -91,14 +99,22 @@ object CollectionImport {
         val foil = col(FOIL)
         val deck = col(DECK)
         val review = col(REVIEW)
+        // "Purchase price (EUR)", "Precio de compra (EUR)" o ManaBox: "Purchase price" + "Purchase price currency".
+        val paidCurrencyCol = col(PAID_CURRENCY)
+        val paidCol = header.indexOfFirst { h -> PAID.any { h.startsWith(it) } && h !in PAID_CURRENCY }
+        val headerCurrency = header.getOrNull(paidCol)?.let { h -> CURRENCIES.entries.firstOrNull { h.endsWith(it.key) }?.value }
+        val trade = col(TRADE)
+        val tradeCount = col(TRADE_COUNT)
 
         return records.drop(1).mapNotNull { (line, f) ->
             fun at(i: Int) = f.getOrNull(i)?.trim()?.takeIf { it.isNotEmpty() }
             if (f.all { it.isBlank() }) return@mapNotNull null
+            val q = at(qty)?.let(::quantity) ?: 1
+            val paid = at(paidCol)?.let(::money)
             Row(
                 line = line,
                 text = f.joinToString(delimiter.toString()),
-                quantity = at(qty)?.let(::quantity) ?: 1,
+                quantity = q,
                 name = at(name),
                 scryfallId = at(id)?.lowercase(),
                 sets = sets.mapNotNull(::at),
@@ -108,6 +124,12 @@ object CollectionImport {
                 foil = at(foil)?.let(::isFoil) ?: false,
                 deck = at(deck),
                 needsReview = at(review)?.let(::yes) ?: false,
+                paid = paid,
+                paidCurrency = paid?.let { at(paidCurrencyCol)?.let(::currency) ?: headerCurrency ?: at(paidCol)?.let(::currencySymbol) ?: "USD" },
+                tradeCount = when {
+                    at(trade)?.let(::yes) == true -> q
+                    else -> at(tradeCount)?.toIntOrNull()?.coerceIn(0, q) ?: 0
+                },
             )
         }
     }
@@ -160,9 +182,13 @@ object CollectionImport {
                 continue
             }
             val (card, certain) = found
+            // Con algunas copias para cambio (Moxfield: "Tradelist Count"), dos líneas: las de cambio y el resto.
+            val split = listOf(row.tradeCount.coerceIn(0, row.quantity) to true, (row.quantity - row.tradeCount.coerceIn(0, row.quantity)) to false)
+            for ((qty, trade) in split) {
+            if (qty <= 0) continue
             items += Item(
                 card = card,
-                quantity = row.quantity,
+                quantity = qty,
                 foil = if (row.foil) card.hasFoil || !card.hasNonfoil else !card.hasNonfoil,
                 condition = row.condition ?: defaultCondition,
                 // Sin idioma en el fichero: el del nombre ("Relámpago" -> "es", "Foudre" -> "fr") o el de la impresión
@@ -170,7 +196,11 @@ object CollectionImport {
                 lang = row.lang ?: row.name?.let(lookup::languageOfName) ?: card.lang,
                 needsReview = row.needsReview || !certain,
                 deck = row.deck,
+                paid = row.paid,
+                paidCurrency = row.paidCurrency,
+                forTrade = trade,
             )
+            }
         }
         return Result(items, failed)
     }
@@ -214,6 +244,21 @@ object CollectionImport {
     }
 
     private fun yes(s: String) = key(s) in setOf("si", "s", "yes", "y", "true", "1", "x")
+
+    /** "1.50", "1,50", "€ 1,50", "$1.50" -> 1.5. */
+    private fun money(s: String): Double? {
+        val digits = s.filter { it.isDigit() || it == '.' || it == ',' }
+        val normal = if (digits.contains('.') && digits.contains(',')) digits.replace(",", "") else digits.replace(',', '.')
+        return normal.toDoubleOrNull()?.takeIf { it >= 0 }
+    }
+
+    private fun currency(s: String): String? = CURRENCIES[key(s)]
+
+    private fun currencySymbol(s: String): String? = when {
+        '€' in s -> "EUR"
+        '$' in s -> "USD"
+        else -> null
+    }
 
     private fun isFoil(s: String) = yes(s) || key(s) in setOf("foil", "etched", "foiled", "holo")
 
@@ -272,6 +317,12 @@ object CollectionImport {
     private val FOIL = setOf("foil", "printing", "finish", "isfoil")
     private val DECK = setOf("mazo", "deck", "deckname")
     private val REVIEW = setOf("porrevisar", "revisar", "needsreview", "review")
+    /** Comienzo de la cabecera del precio de compra (puede llevar la moneda: "Purchase price (EUR)"). */
+    private val PAID = listOf("preciodecompra", "purchaseprice", "pricepaid", "pagado", "acquiredprice", "buyprice")
+    private val PAID_CURRENCY = setOf("purchasepricecurrency", "monedadecompra", "currency", "moneda")
+    private val CURRENCIES = mapOf("eur" to "EUR", "euro" to "EUR", "euros" to "EUR", "usd" to "USD", "dollar" to "USD", "dollars" to "USD", "dolares" to "USD")
+    private val TRADE = setOf("paracambio", "fortrade", "trade", "tradable")
+    private val TRADE_COUNT = setOf("tradelistcount", "tradecount")
 
     private val SECTIONS = setOf("deck", "mazo", "sideboard", "banquillo", "commander", "comandante", "companion", "maybeboard")
 

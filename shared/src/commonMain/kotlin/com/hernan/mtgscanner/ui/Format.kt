@@ -45,3 +45,11 @@ fun languageName(code: String): String = when (code) {
     "zht" -> stringResource(Res.string.lang_zht)
     else -> code.uppercase()
 }
+
+/** "+1,20 €" / "−0,80 €": ganancia o pérdida. */
+fun signedPrice(value: Double, currency: Currency): String =
+    (if (value >= 0) "+" else "−") + formatPrice(abs(value), currency)
+
+/** Verde de lo que sube y rojo de lo que baja (como en la evolución del valor). */
+val GAIN_COLOR = androidx.compose.ui.graphics.Color(0xFF81C784)
+val LOSS_COLOR = androidx.compose.ui.graphics.Color(0xFFE57373)

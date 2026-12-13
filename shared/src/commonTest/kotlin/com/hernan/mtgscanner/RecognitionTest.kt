@@ -910,15 +910,15 @@ class CollectionExportTest {
 
     @Test fun csvQuotesCommasAndComputesTotals() {
         val csv = export.csv(lines, com.hernan.mtgscanner.data.Currency.EUR).split("\r\n")
-        assertEquals("Cantidad,Nombre,Edición,Código,Número,Idioma,Estado,Foil,Mazo,Por revisar,Precio unidad (EUR),Precio total (EUR),Scryfall ID", csv[0])
-        assertEquals("1,\"Borborygmos, Enraged\",GTC set,GTC,143,ES,NM,sí,,,,,gtc-143", csv[1])
-        assertEquals("4,Lightning Bolt,M11 set,M11,149,EN,NM,no,,,1.25,5.00,m11-149", csv[2])
+        assertEquals("Cantidad,Nombre,Edición,Código,Número,Idioma,Estado,Foil,Mazo,Por revisar,Precio unidad (EUR),Precio total (EUR),Scryfall ID,Para cambio,Precio de compra (EUR)", csv[0])
+        assertEquals("1,\"Borborygmos, Enraged\",GTC set,GTC,143,ES,NM,sí,,,,,gtc-143,,", csv[1])
+        assertEquals("4,Lightning Bolt,M11 set,M11,149,EN,NM,no,,,1.25,5.00,m11-149,,", csv[2])
     }
 
     @Test fun moxfieldFormat() {
         val rows = export.moxfield(lines).split("\r\n")
-        assertEquals("Count,Tradelist Count,Name,Edition,Condition,Language,Foil,Tags,Last Modified,Collector Number", rows[0])
-        assertEquals("1,0,\"Borborygmos, Enraged\",gtc,Near Mint,Spanish,foil,,,143", rows[1])
+        assertEquals("Count,Tradelist Count,Name,Edition,Condition,Language,Foil,Tags,Last Modified,Collector Number,Purchase Price", rows[0])
+        assertEquals("1,0,\"Borborygmos, Enraged\",gtc,Near Mint,Spanish,foil,,,143,", rows[1])
     }
 
     @Test fun textList() {
@@ -982,6 +982,40 @@ class CollectionImportTest {
         assertTrue(b.foil)
         assertEquals("es", b.lang)
         assertEquals("EX", b.condition)
+    }
+
+    /** El precio de compra y las cartas para cambio también vuelven de la copia de seguridad. */
+    @Test fun paidAndTradeRoundTrip() {
+        val g = com.hernan.mtgscanner.data.CollectionGroup(
+            cardId = BOLTS[3].id, name = BOLTS[3].name, setCode = BOLTS[3].setCode, collectorNumber = BOLTS[3].collectorNumber,
+            foil = false, condition = "NM", lang = "en", quantity = 3, needsReview = false, unitPrice = 2.0, lastEntryId = 1,
+            forTrade = true, paidTotal = 4.5, paidCount = 3,
+        )
+        for (english in listOf(false, true)) {
+            val csv = export.csv(export.lines(listOf(g), { "$it set" }, detailed = true), com.hernan.mtgscanner.data.Currency.EUR, english)
+            val item = resolve(csv).items.single()
+            assertEquals(3, item.quantity)
+            assertTrue(item.forTrade)
+            assertEquals(1.5, item.paid)
+            assertEquals("EUR", item.paidCurrency)
+        }
+    }
+
+    /** ManaBox: "Purchase price" con su moneda en otra columna. */
+    @Test fun manaboxPurchasePrice() {
+        val r = resolve("Name,Set code,Collector number,Quantity,Purchase price,Purchase price currency\nLightning Bolt,m11,149,2,\"1,25\",EUR\n")
+        val item = r.items.single()
+        assertEquals(1.25, item.paid)
+        assertEquals("EUR", item.paidCurrency)
+        assertTrue(!item.forTrade)
+    }
+
+    /** Moxfield: "Tradelist Count" menor que el total separa las copias de cambio. */
+    @Test fun moxfieldTradelistSplits() {
+        val r = resolve("Count,Tradelist Count,Name,Edition,Collector Number\n4,1,Lightning Bolt,m11,149\n")
+        assertEquals(4, r.cards)
+        assertEquals(1, r.items.single { it.forTrade }.quantity)
+        assertEquals(3, r.items.single { !it.forTrade }.quantity)
     }
 
     /** La copia exportada con la app en inglés también se importa igual. */
@@ -1172,5 +1206,26 @@ class SetSymbolsTest {
         assertFalse(symbols.sameIcon("m11", "m12"))
         assertTrue(symbols.similarity(cross, cross) > 0.95)
         assertTrue(symbols.similarity(cross, ring) < 0.8)
+    }
+}
+
+class SetCompletionTest {
+    private val sc = com.hernan.mtgscanner.data.SetCompletion
+
+    @Test fun countsMainSetAndExtras() {
+        val cards = listOf("a" to "1", "b" to "2", "c" to "3", "d" to "4", "x" to "250", "y" to "12a")
+        val p = sc.progress("tst", "Test", null, setSize = 4, cards = cards, ownedIds = setOf("a", "c", "x"))
+        assertEquals(4, p.total)
+        assertEquals(2, p.owned)
+        assertEquals(1, p.extras)
+        assertEquals(50, p.percent)
+    }
+
+    /** Sin total impreso conocido, cuentan todas. */
+    @Test fun withoutPrintedSizeAllCount() {
+        val p = sc.progress("pro", "Promos", null, setSize = null, cards = listOf("a" to "1", "b" to "2p"), ownedIds = setOf("b"))
+        assertEquals(2, p.total)
+        assertEquals(1, p.owned)
+        assertEquals(0, p.extras)
     }
 }

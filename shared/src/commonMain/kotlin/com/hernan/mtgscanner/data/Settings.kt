@@ -60,6 +60,23 @@ class Settings(private val prefs: Prefs = platformPrefs("settings")) {
         _cardPhotos.value = on
     }
 
+    /** Avisar si una carta de la colección sube o baja más de [moverThreshold] % en una semana. */
+    private val _moverAlerts = MutableStateFlow(prefs.getBoolean("mover_alerts", false))
+    val moverAlerts: StateFlow<Boolean> = _moverAlerts
+
+    private val _moverThreshold = MutableStateFlow(prefs.getLong("mover_threshold", 20L).toInt())
+    val moverThreshold: StateFlow<Int> = _moverThreshold
+
+    fun setMoverAlerts(on: Boolean) {
+        prefs.edit().putBoolean("mover_alerts", on).apply()
+        _moverAlerts.value = on
+    }
+
+    fun setMoverThreshold(percent: Int) {
+        prefs.edit().putLong("mover_threshold", percent.toLong()).apply()
+        _moverThreshold.value = percent
+    }
+
     /** Valorar cada carta según su estado ([conditionFactors]). */
     private val _conditionPricing = MutableStateFlow(prefs.getBoolean("condition_pricing", false))
     val conditionPricing: StateFlow<Boolean> = _conditionPricing

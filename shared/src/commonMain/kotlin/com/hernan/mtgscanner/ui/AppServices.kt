@@ -35,7 +35,19 @@ interface AppServices {
     val cardPhotos: CardPhotos?
     val testPhotos: TestPhotos?
     val autoBackup: AutoBackupControl?
+    /** Comprobación diaria de precios en segundo plano (Android); null = solo al abrir la app. */
+    val alerts: AlertScheduler? get() = null
 }
+
+/** La comprobación de alertas de precio en segundo plano. */
+interface AlertScheduler {
+    /** La programa (una vez al día, con internet) o la quita. */
+    fun update(enabled: Boolean)
+}
+
+/** Pide permiso para mostrar notificaciones (Android 13 o más); devuelve la función que lo pide. */
+@Composable
+expect fun rememberNotificationPermission(): () -> Unit
 
 val LocalServices = staticCompositionLocalOf<AppServices> { error("Falta LocalServices") }
 

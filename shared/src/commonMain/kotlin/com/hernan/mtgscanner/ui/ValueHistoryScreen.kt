@@ -49,6 +49,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.hernan.mtgscanner.data.CollectionStore
 import com.hernan.mtgscanner.data.Currency
+import com.hernan.mtgscanner.data.SetCompletion
+import androidx.compose.material3.TextButton
 import com.hernan.mtgscanner.data.formatDay
 import com.hernan.mtgscanner.data.formatNumber
 import kotlin.math.abs
@@ -93,12 +95,30 @@ fun ValueScreen(
                         }
                     }
                 }
+                // Lo pagado por las copias con precio de compra y cuánto valen hoy.
+                var whole by remember { mutableStateOf<CollectionStore.Summary?>(null) }
+                LaunchedEffect(ui.groups, currency, ui.priceKind) { whole = vm.wholeSummary() }
+                whole?.takeIf { it.paidCards > 0 }?.let { w ->
+                    val pct = if (w.paid > 0) (w.gain / w.paid * 100).toInt() else 0
+                    Text(stringResource(Res.string.paid_summary, formatPrice(w.paid, currency), formatPrice(w.paidValue, currency), w.paidCards),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp))
+                    Text(stringResource(Res.string.gain_line, signedPrice(w.gain, currency), (if (pct >= 0) "+" else "") + pct),
+                        fontWeight = FontWeight.Bold, color = if (w.gain >= 0) GAIN_COLOR else LOSS_COLOR)
+                }
+                if (whole != null && whole!!.paidCards == 0 && whole!!.cards > 0) {
+                    Text(stringResource(Res.string.paid_hint), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+                }
                 // El resultado de actualizar (o el error): antes solo se veía en la colección.
                 ui.message?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
                 }
             }
         }
+
+        AlertsCard(vm, ui.groups)
+        SetsCard(vm, currency, ui.groups)
 
         Text(stringResource(Res.string.value_history), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
@@ -278,3 +298,42 @@ internal fun epochDay(day: String): Int {
 private fun longDate(day: String) = formatDay(day, long = true)
 
 private fun shortDate(day: String) = formatDay(day, long = false)
+
+/** Las ediciones más avanzadas y el botón para verlas todas (Completar ediciones). */
+@Composable
+private fun SetsCard(vm: CollectionViewModel, currency: Currency, groups: Any?) {
+    var sets by remember { mutableStateOf<List<SetCompletion.Progress>>(emptyList()) }
+    var showAll by remember { mutableStateOf(false) }
+    var openSet by remember { mutableStateOf<SetCompletion.Progress?>(null) }
+    LaunchedEffect(groups) { sets = vm.setProgress() }
+    if (sets.isEmpty()) return
+    Text(stringResource(Res.string.sets_card_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(top = 20.dp, bottom = 4.dp))
+    // Las tres que tienes más completas (las de una sola carta no dicen mucho).
+    sets.sortedWith(compareByDescending<SetCompletion.Progress> { it.owned * 1000 / maxOf(1, it.total) }.thenByDescending { it.owned })
+        .take(3).forEach { p -> SetProgressRow(p, onClick = { openSet = p }) }
+    TextButton(onClick = { showAll = true }) { Text(stringResource(Res.string.sets_see_all) + " (${sets.size})") }
+    if (showAll) SetsDialog(vm, currency, onDismiss = { showAll = false; })
+    openSet?.let { SetsDialog(vm, currency, onDismiss = { openSet = null }, initialSet = it) }
+}
+
+/** Avisos de precio de las dos últimas semanas (si hay alguno). */
+@Composable
+private fun AlertsCard(vm: CollectionViewModel, groups: Any?) {
+    var alerts by remember { mutableStateOf<List<CollectionStore.AlertEntry>>(emptyList()) }
+    LaunchedEffect(groups) { alerts = vm.recentAlerts() }
+    if (alerts.isEmpty()) return
+    Row(Modifier.padding(top = 20.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(AppIcons.Notifications, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.tertiary)
+        Text(stringResource(Res.string.alerts_recent), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(start = 6.dp))
+    }
+    alerts.take(8).forEach { a ->
+        Text(alertLine(a), style = MaterialTheme.typography.bodyMedium,
+            color = when (a.kind) {
+                com.hernan.mtgscanner.data.PriceAlerts.DROP -> LOSS_COLOR
+                else -> GAIN_COLOR
+            }, modifier = Modifier.padding(vertical = 3.dp))
+        Text(formatDay(a.day, false), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
