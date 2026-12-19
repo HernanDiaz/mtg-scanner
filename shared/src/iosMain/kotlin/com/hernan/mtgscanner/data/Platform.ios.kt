@@ -1,6 +1,9 @@
 package com.hernan.mtgscanner.data
 
 import platform.Foundation.NSDate
+import platform.Foundation.NSLocale
+import platform.Foundation.NSLocaleCountryCode
+import platform.Foundation.currentLocale
 import platform.Foundation.NSLock
 import platform.Foundation.NSString
 import platform.Foundation.dateWithTimeIntervalSince1970
@@ -114,5 +117,5 @@ actual fun formatNumber(value: Double, decimals: Int): String {
 }
 
 actual fun deviceRegion(): String? =
-    (platform.Foundation.NSLocale.currentLocale.objectForKey(platform.Foundation.NSLocaleCountryCode) as? String)
+    (NSLocale.currentLocale.objectForKey(NSLocaleCountryCode) as? String)
         ?.takeIf { it.length == 2 }
