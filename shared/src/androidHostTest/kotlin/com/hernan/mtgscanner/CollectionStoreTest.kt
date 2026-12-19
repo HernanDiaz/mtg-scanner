@@ -260,6 +260,37 @@ class CollectionStoreTest {
         assertEquals(1.2, store.summary(Currency.EUR, kind = PriceKind.LOW).total, 1e-9)
     }
 
+    /** Con euros los precios salen solo de la guía de Cardmarket: no se llama a Scryfall. */
+    @Test fun euroPricesOnlyFromCardmarketGuide(): Unit = kotlinx.coroutines.runBlocking {
+        val bolt = catalog.printingsOf("Lightning Bolt").first { it.cardmarketId != null }
+        store.add(bolt, false, "NM", needsReview = false)
+        var asked: Set<Int>? = null
+        val guide = object : com.hernan.mtgscanner.data.CardmarketGuideSource {
+            override suspend fun pricesFor(ids: Set<Int>): Map<Int, CardmarketGuide> {
+                asked = ids
+                return ids.associateWith { CardmarketGuide(trend = 4.2) }
+            }
+        }
+        // Sin red: si intentara llamar a Scryfall, fallaría.
+        val updated = com.hernan.mtgscanner.data.PriceUpdater(store, guide).updateAll(Currency.EUR)
+        assertEquals(1, updated)
+        assertEquals<Set<Int>?>(setOf(bolt.cardmarketId!!), asked)
+        assertEquals(4.2, store.summary(Currency.EUR).total, 1e-9)
+        assertTrue(store.oldestPriceUpdate()!! > 0)
+    }
+
+    /** La moneda inicial depende del país del móvil. */
+    @Test fun defaultCurrencyByRegion() {
+        val s = com.hernan.mtgscanner.data.Settings
+        assertEquals(Currency.EUR, s.defaultCurrency("ES"))
+        assertEquals(Currency.EUR, s.defaultCurrency("de"))
+        assertEquals(Currency.EUR, s.defaultCurrency("GB"))
+        assertEquals(Currency.EUR, s.defaultCurrency(null))
+        assertEquals(Currency.USD, s.defaultCurrency("US"))
+        assertEquals(Currency.USD, s.defaultCurrency("MX"))
+        assertEquals(Currency.USD, s.defaultCurrency("JP"))
+    }
+
     /** Desde la versión 4 (la actual del móvil): se conservan los precios y se añade la guía. */
     @Test fun upgradesFromVersion4() {
         store.close()

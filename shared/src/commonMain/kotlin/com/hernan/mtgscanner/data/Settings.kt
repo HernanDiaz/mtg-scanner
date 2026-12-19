@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 class Settings(private val prefs: Prefs = platformPrefs("settings")) {
 
     private val _currency = MutableStateFlow(
-        runCatching { Currency.valueOf(prefs.getString("currency", null)!!) }.getOrDefault(Currency.EUR)
+        runCatching { Currency.valueOf(prefs.getString("currency", null)!!) }.getOrElse { defaultCurrency(deviceRegion()) }
     )
     val currency: StateFlow<Currency> = _currency
 
@@ -117,5 +117,18 @@ class Settings(private val prefs: Prefs = platformPrefs("settings")) {
     fun setDefaultCondition(c: String) {
         prefs.edit().putString("condition", c).apply()
         _defaultCondition.value = c
+    }
+
+    companion object {
+        /** Países donde se usa Cardmarket (Europa): euros. En el resto, dólares de TCGplayer. */
+        private val EUROPE = setOf(
+            "AD", "AL", "AT", "BA", "BE", "BG", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FO", "FR",
+            "GB", "GI", "GR", "HR", "HU", "IE", "IS", "IT", "LI", "LT", "LU", "LV", "MC", "MD", "ME", "MK",
+            "MT", "NL", "NO", "PL", "PT", "RO", "RS", "SE", "SI", "SK", "SM", "UA", "VA", "XK",
+        )
+
+        /** Moneda inicial según el país del móvil (si no se sabe, euros). */
+        fun defaultCurrency(region: String?): Currency =
+            if (region == null || region.uppercase() in EUROPE) Currency.EUR else Currency.USD
     }
 }

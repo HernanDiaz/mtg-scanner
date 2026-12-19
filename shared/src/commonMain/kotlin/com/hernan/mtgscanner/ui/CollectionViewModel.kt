@@ -214,7 +214,9 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
         // Precios del día: si los más antiguos tienen más de 24 h, se actualizan solos.
         viewModelScope.launch {
             val oldest = withContext(Dispatchers.IO) { store.oldestPriceUpdate() }
-            if (oldest != null && nowMillis() - oldest > DAY_MS) updatePrices(quiet = true)
+            // Con euros se baja la guía de Cardmarket (~27 MB): solos, cada 3 días para no gastar datos.
+            val every = if (settings.currency.value == Currency.EUR) 3 * DAY_MS else DAY_MS
+            if (oldest != null && nowMillis() - oldest > every) updatePrices(quiet = true)
         }
     }
 
@@ -303,7 +305,8 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
         viewModelScope.launch {
             // La guía de Cardmarket (~26 MB) solo hace falta para el precio más bajo o la media.
             val guide = settings.priceKind.value != PriceKind.TREND
-            val msg = runCatching { updater.updateAll(withCardmarketGuide = guide) }.fold(
+            // Con euros todo sale de la guía de Cardmarket, sin decir a nadie qué cartas hay.
+            val msg = runCatching { updater.updateAll(settings.currency.value, withCardmarketGuide = guide) }.fold(
                 onSuccess = {
                     // Con los precios nuevos, las alertas de precio (se ven en la pestaña Valor).
                     val alerts = withContext(Dispatchers.IO) { runCatching { PriceAlerts.check(store, settings) }.getOrDefault(emptyList()) }
@@ -319,7 +322,12 @@ class CollectionViewModel(private val app: AppServices) : ViewModel() {
         }
     }
 
-    fun setCurrency(c: Currency) = settings.setCurrency(c)
+    /** Cada moneda se actualiza de una fuente distinta: al cambiar, se traen sus precios. */
+    fun setCurrency(c: Currency) {
+        if (c == settings.currency.value) return
+        settings.setCurrency(c)
+        if (_ui.value.summary.cards + _ui.value.pendingTotal > 0) updatePrices()
+    }
 
     // Alertas de precio
     val moverAlerts get() = settings.moverAlerts

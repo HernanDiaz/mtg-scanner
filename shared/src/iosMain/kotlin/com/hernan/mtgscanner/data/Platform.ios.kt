@@ -112,3 +112,7 @@ actual fun formatNumber(value: Double, decimals: Int): String {
     }
     return f.stringFromNumber(platform.Foundation.NSNumber(value)) ?: value.fixed(decimals)
 }
+
+actual fun deviceRegion(): String? =
+    (platform.Foundation.NSLocale.currentLocale.objectForKey(platform.Foundation.NSLocaleCountryCode) as? String)
+        ?.takeIf { it.length == 2 }

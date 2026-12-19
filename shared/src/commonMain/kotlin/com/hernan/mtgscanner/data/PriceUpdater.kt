@@ -27,23 +27,34 @@ interface CardmarketGuideSource {
 }
 
 /**
- * Actualiza los precios de las cartas de la colección con el endpoint
- * /cards/collection de Scryfall (75 cartas por petición) y, si se pide, con la
- * guía de precios de Cardmarket (precio más bajo y media de 30 días).
+ * Actualiza los precios de las cartas de la colección.
+ *
+ * Con euros, si hay guía de Cardmarket, todo sale de esa guía: se descarga entera (la misma
+ * para todo el mundo) y se busca en el móvil, así que nadie sabe qué cartas tiene el usuario.
+ * Con dólares se usa el endpoint /cards/collection de Scryfall (75 cartas por petición), que
+ * es de donde salen los precios de TCGplayer; ahí Scryfall ve qué cartas se consultan.
  */
 class PriceUpdater(private val store: CollectionStore, private val cardmarket: CardmarketGuideSource? = null) {
 
     /** Devuelve cuántas impresiones se actualizaron. */
-    suspend fun updateAll(withCardmarketGuide: Boolean = false): Int = withContext(Dispatchers.IO) {
+    suspend fun updateAll(currency: Currency = Currency.USD, withCardmarketGuide: Boolean = false): Int = withContext(Dispatchers.IO) {
         var updated = 0
-        for (batch in store.distinctCardIds().chunked(BATCH)) {
-            val prices = fetch(batch)
-            store.updatePrices(prices)
-            updated += prices.size
-            delay(REQUEST_GAP_MS) // Scryfall pide no superar ~10 peticiones/s
-        }
-        if (withCardmarketGuide && cardmarket != null) {
-            store.updateCardmarketPrices(cardmarket.pricesFor(store.cardmarketIds()))
+        if (currency == Currency.EUR && cardmarket != null) {
+            val guide = cardmarket.pricesFor(store.cardmarketIds())
+            store.updateCardmarketPrices(guide)
+            // Las pocas cartas sin producto de Cardmarket se quedan con el precio del catálogo.
+            store.touchPricesWithoutCardmarket()
+            updated = guide.size
+        } else {
+            for (batch in store.distinctCardIds().chunked(BATCH)) {
+                val prices = fetch(batch)
+                store.updatePrices(prices)
+                updated += prices.size
+                delay(REQUEST_GAP_MS) // Scryfall pide no superar ~10 peticiones/s
+            }
+            if (withCardmarketGuide && cardmarket != null) {
+                store.updateCardmarketPrices(cardmarket.pricesFor(store.cardmarketIds()))
+            }
         }
         // Los precios de hoy, para ver después qué cartas han subido o bajado.
         store.recordPrices(CollectionStore.day())

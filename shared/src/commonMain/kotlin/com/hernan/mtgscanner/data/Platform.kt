@@ -65,3 +65,6 @@ expect fun formatDay(day: String, long: Boolean): String
 
 /** Número con [decimals] decimales en el formato del móvil ("1,5" en español). */
 expect fun formatNumber(value: Double, decimals: Int): String
+
+/** País del móvil en ISO 3166 ("US", "ES"...), o null si no se sabe. */
+expect fun deviceRegion(): String?

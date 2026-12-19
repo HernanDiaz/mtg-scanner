@@ -41,3 +41,5 @@ actual fun formatDay(day: String, long: Boolean): String {
 }
 
 actual fun formatNumber(value: Double, decimals: Int): String = String.format("%.${decimals}f", value)
+
+actual fun deviceRegion(): String? = java.util.Locale.getDefault().country.takeIf { it.length == 2 }

@@ -965,6 +965,15 @@ class CollectionStore(private val db: Db) : AutoCloseable {
         }
     }
 
+    /** Marca como al día las cartas sin producto de Cardmarket (no hay de dónde sacar su precio en euros). */
+    fun touchPricesWithoutCardmarket() {
+        writableDatabase.execSQL(
+            "UPDATE prices SET updated_at = ? WHERE cm_id IS NULL AND " +
+                "card_id IN (SELECT card_id FROM entries UNION SELECT card_id FROM wishlist)",
+            arrayOf(nowMillis()),
+        )
+    }
+
     /** Impresiones cuyos precios hay que actualizar: las de la colección y las de la lista de deseos. */
     fun distinctCardIds(): List<String> =
         readableDatabase.rawQuery("SELECT card_id FROM entries UNION SELECT card_id FROM wishlist", null).use { c ->
