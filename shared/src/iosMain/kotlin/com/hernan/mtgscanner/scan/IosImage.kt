@@ -45,6 +45,8 @@ import platform.Vision.VNRecognizedText
 import platform.Vision.VNRecognizedTextObservation
 import platform.Vision.VNRequestTextRecognitionLevelAccurate
 import platform.posix.memcpy
+import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -83,9 +85,9 @@ class PreparedImage(
         const val MAX_SIDE = 1920
 
         /** Una foto (con su orientación EXIF), reducida a [MAX_SIDE]. La imagen vive con la UIImage nueva. */
-        fun from(image: UIImage): Pair<PreparedImage, UIImage> {
+        fun from(image: UIImage, maxSide: Int = MAX_SIDE): Pair<PreparedImage, UIImage> {
             val (w0, h0) = image.size.useContents { width to height }
-            val k = min(1.0, MAX_SIDE / max(w0, h0))
+            val k = min(1.0, maxSide / max(w0, h0))
             val w = (w0 * k).roundToInt().coerceAtLeast(1)
             val h = (h0 * k).roundToInt().coerceAtLeast(1)
             // Redibujar aplica la orientación de la foto y la reduce.
@@ -213,6 +215,9 @@ fun recognizeText(cg: CGImageRef, width: Int, height: Int): List<OcrLine> {
     return request.results.orEmpty().filterIsInstance<VNRecognizedTextObservation>().mapNotNull { obs ->
         val text = (obs.topCandidates(1u).firstOrNull() as? VNRecognizedText)?.string ?: return@mapNotNull null
         // Vision da coordenadas de 0 a 1 con el origen abajo a la izquierda
+        val (tlx, tly) = obs.topLeft.useContents { x to y }
+        val (trx, try_) = obs.topRight.useContents { x to y }
+        val angle = (atan2(-(try_ - tly) * h, (trx - tlx) * w) * 180 / PI).toFloat()
         obs.boundingBox.useContents {
             OcrLine(
                 text = text,
@@ -220,6 +225,7 @@ fun recognizeText(cg: CGImageRef, width: Int, height: Int): List<OcrLine> {
                 top = ((1 - origin.y - size.height) * h).toInt(),
                 right = ((origin.x + size.width) * w).toInt(),
                 bottom = ((1 - origin.y) * h).toInt(),
+                angle = angle,
             )
         }
     }

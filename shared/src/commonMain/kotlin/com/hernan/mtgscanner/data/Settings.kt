@@ -42,6 +42,18 @@ class Settings(private val prefs: Prefs = platformPrefs("settings")) {
         _appLanguage.value = lang
     }
 
+    /**
+     * Funciones en pruebas (páginas de carpeta): ocultas hasta que se activan tocando 7 veces
+     * el título de Ajustes. Así las prueban los testers sin que lleguen a todo el mundo.
+     */
+    private val _labs = MutableStateFlow(prefs.getBoolean("labs", false))
+    val labs: StateFlow<Boolean> = _labs
+
+    fun setLabs(on: Boolean) {
+        prefs.edit().putBoolean("labs", on).apply()
+        _labs.value = on
+    }
+
     /** Modo de prueba: guardar el fotograma de cada carta escaneada ([TestPhotos]). */
     private val _testPhotos = MutableStateFlow(prefs.getBoolean("test_photos", false))
     val testPhotos: StateFlow<Boolean> = _testPhotos

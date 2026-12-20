@@ -36,6 +36,9 @@ fun MtgScannerApp(services: AppServices, scanner: @Composable () -> Unit) {
     PlatformBackHandler(enabled = tab != 0) { tab = 0 }
     // Idioma elegido en la app (o el del móvil): al cambiarlo se vuelve a componer todo.
     val language by services.settings.appLanguage.collectAsState()
+    // Pestaña de carpeta: en pruebas, solo si se activaron las funciones en pruebas (ver Settings.labs).
+    val labs by services.settings.labs.collectAsState()
+    if (!labs && tab == 4) tab = 0
     CompositionLocalProvider(LocalServices provides services, LocalAppLocale provides language) {
         key(language) {
         MaterialTheme(colorScheme = darkColorScheme()) {
@@ -71,6 +74,11 @@ fun MtgScannerApp(services: AppServices, scanner: @Composable () -> Unit) {
                             icon = { Icon(Icons.Default.Favorite, null) },
                             label = { Text(stringResource(Res.string.tab_wishlist)) },
                         )
+                        if (labs) NavigationBarItem(
+                            selected = tab == 4, onClick = { tab = 4 },
+                            icon = { Icon(AppIcons.Photo, null) },
+                            label = { Text(stringResource(Res.string.binder_tab)) },
+                        )
                     }
                 },
             ) { padding ->
@@ -79,7 +87,8 @@ fun MtgScannerApp(services: AppServices, scanner: @Composable () -> Unit) {
                         0 -> scanner()
                         1 -> CollectionScreen(onOpenValue = { tab = 2 }, onOpenScan = { tab = 0 })
                         2 -> ValueScreen(onOpenCollection = { tab = 1 })
-                        else -> WishlistScreen()
+                        3 -> WishlistScreen()
+                        else -> BinderScreen()
                     }
                 }
             }

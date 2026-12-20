@@ -1321,7 +1321,11 @@ internal fun PrintingPicker(
                 val list = options
                 val current = list?.firstOrNull { it.printing.id == currentId }?.printing
                 val filtered = list?.filter { matchesPrinting(it.printing, query) }.orEmpty()
-                LazyColumn(Modifier.fillMaxSize()) {
+                // Al llegar la lista, la foto y la edición sugerida se insertan encima de la
+                // primera fila visible y la lista se quedaba desplazada: se vuelve arriba.
+                val pickerState = rememberLazyListState()
+                LaunchedEffect(list != null, shots.isNotEmpty()) { pickerState.scrollToItem(0) }
+                LazyColumn(Modifier.fillMaxSize(), state = pickerState) {
                     if (shots.isNotEmpty()) item(key = "photos") {
                         Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             shots.forEach { model ->

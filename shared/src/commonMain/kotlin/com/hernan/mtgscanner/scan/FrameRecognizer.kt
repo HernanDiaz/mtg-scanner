@@ -4,8 +4,11 @@ import com.hernan.mtgscanner.data.CardPrinting
 import com.hernan.mtgscanner.data.NameMatcher
 import com.hernan.mtgscanner.data.fixed
 
-/** Una línea de texto del OCR con su caja (coordenadas de la imagen ya girada). */
-data class OcrLine(val text: String, val left: Int, val top: Int, val right: Int, val bottom: Int) {
+/**
+ * Una línea de texto del OCR con su caja (coordenadas de la imagen ya girada) y, si el OCR
+ * lo da, su inclinación en grados (positiva en el sentido de las agujas del reloj).
+ */
+data class OcrLine(val text: String, val left: Int, val top: Int, val right: Int, val bottom: Int, val angle: Float = 0f) {
     val words: List<String> get() = text.split(WHITESPACE).filter { it.isNotEmpty() }
 
     private companion object {

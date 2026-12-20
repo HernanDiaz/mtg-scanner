@@ -28,6 +28,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -65,13 +70,22 @@ internal fun SettingsDialog(
     // Dentro del diálogo no llegan los márgenes de las barras del sistema: se miden fuera.
     val bottomBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
         WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    // Siete toques en el título activan o quitan las funciones en pruebas (ver Settings.labs).
+    val settings = LocalServices.current.settings
+    val labs by settings.labs.collectAsState()
+    var taps by remember { mutableIntStateOf(0) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().padding(bottom = bottomBar).verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
                 Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onDismiss) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.close)) }
-                    Text(stringResource(Res.string.settings), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(stringResource(Res.string.settings), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable(interactionSource = null, indication = null) {
+                            if (++taps >= 7) { taps = 0; settings.setLabs(!labs) }
+                        })
                 }
+                if (labs) Text(stringResource(Res.string.labs_on), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 16.dp))
 
                 SectionTitle(stringResource(Res.string.settings_data))
                 Item(AppIcons.Upload, stringResource(Res.string.import_cards), onImport)
